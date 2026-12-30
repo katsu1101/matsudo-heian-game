@@ -119,7 +119,7 @@ function colorForHeight(h){
 
 // True voxel terrain: one 5m x 5m column per grid cell.
 const voxelGeometry=new THREE.BoxGeometry(cell,1,cell);
-const voxelMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const voxelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
