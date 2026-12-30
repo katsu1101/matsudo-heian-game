@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>石世の里・3D地形ビューア</title>
-<meta name="description" content="平安時代の松戸、小野遺跡〜戸定邸周辺の地形を5mボクセルで3D表示するビューア。国土地理院 数値標高モデル5mメッシュ（DEM5A）使用。">
+<title>松戸・3D地形ビューア</title>
+<meta name="description" content="松戸市・小野遺跡〜戸定邸周辺の現代の地形を、5mボクセルで3D表示するビューア。国土地理院 数値標高モデル5mメッシュ（DEM5A）使用。現代の道路・線路・堤防などの盛土を含み、平安時代の地形の復元ではありません。">
 <meta name="theme-color" content="#17221c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="石世の里・3D地形ビューア">
-<meta property="og:description" content="平安時代の松戸、小野遺跡〜戸定邸周辺の地形を5mボクセルで3D表示するビューア。">
+<meta property="og:title" content="松戸・3D地形ビューア">
+<meta property="og:description" content="松戸市・小野遺跡〜戸定邸周辺の現代の地形を、5mボクセルで3D表示するビューア。現代の盛土を含み、平安時代の地形の復元ではありません。">
 <meta property="og:url" content="https://katsu1101.github.io/matsudo-heian-game/">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://katsu1101.github.io/matsudo-heian-game/">
@@ -37,8 +37,8 @@ button:hover{background:#49634f}
 <body>
 <div id="scene"></div>
 <section id="panel">
-  <h1>石世の里・3D地形ビューア</h1>
-  <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）</div>
+  <h1>松戸・3D地形ビューア</h1>
+  <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）<br>現代の地形です（道路・線路・堤防の盛土を含みます）</div>
   <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="2"><span id="verticalValue">2.0倍</span></div>
   <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
   <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
