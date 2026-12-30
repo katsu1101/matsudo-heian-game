@@ -105,6 +105,9 @@ landGroup.visible=false;
 // Coordinates: X east-west, Z north-south. Grid is 5m.
 const width = (cols-1)*cell, depth=(rows-1)*cell;
 const originX=-width/2, originZ=-depth/2;
+// Data rows run south to north (row 0 is the southern edge),
+// so flip Z: north (-Z) is far from the default camera, south (+Z) is near.
+function zForRow(r){return originZ+(rows-1-r)*cell;}
 const verticalSlider=document.getElementById('vertical');
 let verticalScale=Number(verticalSlider.value);
 function heightAt(r,c){return heights[r][c]*verticalScale;}
@@ -129,7 +132,7 @@ function rebuildVoxels(){
   for(let r=0;r<rows;r++){
     for(let c=0;c<cols;c++){
       const h=Math.max(1,heights[r][c]*verticalScale);
-      dummy.position.set(originX+c*cell+cell/2,h/2,originZ+r*cell+cell/2);
+      dummy.position.set(originX+c*cell+cell/2,h/2,zForRow(r)+cell/2);
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
@@ -156,7 +159,7 @@ for(const key of Object.keys(landMaterials)){
   for(let r=0;r<rows-1;r++){
     for(let c=0;c<cols-1;c++){
       if(landUse[r][c]!==key) continue;
-      const x=originX+c*cell, z=originZ+r*cell;
+      const x=originX+c*cell, z=zForRow(r)-cell;
       const y=heightAt(r,c)+0.35;
       verts.push(x,y,z, x+cell,y,z, x+cell,y,z+cell, x,y,z, x+cell,y,z+cell, x,y,z+cell);
     }
@@ -175,7 +178,7 @@ let gridLines=null;
 function makeGrid(){
   const points=[];
   for(let r=0;r<rows;r+=2){
-    const z=originZ+r*cell;
+    const z=zForRow(r);
     for(let c=0;c<cols-1;c++){
       const x1=originX+c*cell,x2=x1+cell;
       points.push(new THREE.Vector3(x1,heightAt(r,c)+.5,z),new THREE.Vector3(x2,heightAt(r,c+1)+.5,z));
@@ -184,7 +187,7 @@ function makeGrid(){
   for(let c=0;c<cols;c+=2){
     const x=originX+c*cell;
     for(let r=0;r<rows-1;r++){
-      const z1=originZ+r*cell,z2=z1+cell;
+      const z1=zForRow(r),z2=z1-cell;
       points.push(new THREE.Vector3(x,heightAt(r,c)+.5,z1),new THREE.Vector3(x,heightAt(r+1,c)+.5,z2));
     }
   }
@@ -197,7 +200,7 @@ gridLines=makeGrid(); gridLines.visible=false; world.add(gridLines);
 function coordToWorld(lon,lat){
   const c=(lon-terrain.bounds.west)/(terrain.bounds.east-terrain.bounds.west)*(cols-1);
   const r=(lat-terrain.bounds.south)/(terrain.bounds.north-terrain.bounds.south)*(rows-1);
-  return {x:originX+c*cell,z:originZ+r*cell,r:Math.max(0,Math.min(rows-1,Math.round(r))),c:Math.max(0,Math.min(cols-1,Math.round(c)))};
+  return {x:originX+c*cell,z:zForRow(r),r:Math.max(0,Math.min(rows-1,Math.round(r))),c:Math.max(0,Math.min(cols-1,Math.round(c)))};
 }
 function addMarker(info,label,color){
   const p=coordToWorld(info.longitude,info.latitude);
@@ -242,7 +245,7 @@ function updateVertical(){
     const verts=[];
     for(let r=0;r<rows-1;r++)for(let c=0;c<cols-1;c++){
       if(landUse[r][c]!==key) continue;
-      const x=originX+c*cell,z=originZ+r*cell,y=heightAt(r,c)+0.35;
+      const x=originX+c*cell,z=zForRow(r)-cell,y=heightAt(r,c)+0.35;
       verts.push(x,y,z,x+cell,y,z,x+cell,y,z+cell,x,y,z,x+cell,y,z+cell,x,y,z+cell);
     }
     child.geometry.dispose();
