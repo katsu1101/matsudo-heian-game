@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>石世の里・3D地形ビューア</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17221c;color:#f4f1e8}
+#scene{position:absolute;inset:0}
+#panel{position:absolute;left:16px;top:16px;width:min(320px,calc(100vw - 32px));padding:16px 17px;background:#17221cdd;border:1px solid #657568;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0006}
+h1{font-size:17px;margin:0 0 5px}
+.sub{font-size:12px;color:#c3cec2;margin-bottom:14px;line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0;font-size:13px}
+input[type=range]{width:135px;accent-color:#d8c28a}
+button{background:#34483b;color:#fff;border:1px solid #748778;border-radius:7px;padding:7px 10px;cursor:pointer}
+button:hover{background:#49634f}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px;font-size:12px}
+.key{display:flex;align-items:center;gap:7px}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+#help{position:absolute;right:16px;bottom:16px;background:#17221cdd;border:1px solid #657568;border-radius:9px;padding:10px 13px;font-size:12px;line-height:1.6;color:#dce4d9}
+#status{font-size:11px;color:#b9c8b8;margin-top:10px}
+#error{display:none;color:#ffd0c8;background:#542d2a;padding:8px;border-radius:6px;margin-top:8px;font-size:12px}
+@media(max-width:600px){#panel{top:8px;left:8px;padding:12px;width:260px}#help{right:8px;bottom:8px;max-width:190px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<section id="panel">
+  <h1>石世の里・3D地形ビューア</h1>
+  <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）</div>
+  <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="4"><span id="verticalValue">4.0倍</span></div>
+  <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
+  <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
+  <div class="actions">
+    <button id="reset">視点をリセット</button>
+    <button id="top">真上から見る</button>
+    <button id="tilt">斜めから見る</button>
+  </div>
+  <div class="legend">
+    <div class="key"><i class="swatch" style="background:#7ec8e3"></i>一番低い場所（〜5m）</div>
+    <div class="key"><i class="swatch" style="background:#6fbf73"></i>低地（5〜15m）</div>
+    <div class="key"><i class="swatch" style="background:#f3e5c0"></i>中間の高さ（15〜25m）</div>
+    <div class="key"><i class="swatch" style="background:#8b5a2b"></i>高台（25m〜）</div>
+  </div>
+  <div id="status">マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動</div>
+  <div id="error"></div>
+</section>
+<div id="help">左ドラッグ：視点回転<br>ホイール：拡大・縮小<br>右ドラッグ：表示位置の移動</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DATA = __DATA_JSON__;
+const terrain = DATA.terrain;
+const heights = terrain.elevation_m;
+const rows = terrain.height, cols = terrain.width;
+const cell = terrain.cell_size_m_approx;
+const host = document.getElementById('scene');
+document.getElementById('size').textContent = `${cols} × ${rows}セル`;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9eafaa);
+scene.fog = new THREE.Fog(0x9eafaa, 1700, 4200);
+const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 10000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe7f0eb,0x59604b,1.35));
+const sun = new THREE.DirectionalLight(0xfff1d5,1.65);
+sun.position.set(-500,900,600); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+const world = new THREE.Group();
+scene.add(world);
+const terrainGroup = new THREE.Group();
+const markerGroup = new THREE.Group();
+world.add(terrainGroup,markerGroup);
+
+// Coordinates: X east-west, Z north-south. Grid is 5m.
+const width = (cols-1)*cell, depth=(rows-1)*cell;
+const originX=-width/2, originZ=-depth/2;
+// Data rows run south to north (row 0 is the southern edge),
+// so flip Z: north (-Z) is far from the default camera, south (+Z) is near.
+function zForRow(r){return originZ+(rows-1-r)*cell;}
+const verticalSlider=document.getElementById('vertical');
+let verticalScale=Number(verticalSlider.value);
+function heightAt(r,c){return heights[r][c]*verticalScale;}
+function colorForHeight(h){
+  // 標高5〜25mを5m刻みの4段階で色分けする。
+  // 一番低い場所は水色、低地は緑色、中間の高さはクリーム色、高台は茶色。
+  if (h <= 5) return new THREE.Color("#7ec8e3");
+  if (h < 15) return new THREE.Color("#6fbf73");
+  if (h < 25) return new THREE.Color("#f3e5c0");
+  return new THREE.Color("#8b5a2b");
+}
+
+// True voxel terrain: one 5m x 5m column per grid cell.
+const voxelGeometry=new THREE.BoxGeometry(cell,1,cell);
+const voxelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
+voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
+const dummy=new THREE.Object3D();
+const voxelColors=[];
+function rebuildVoxels(){
+  let index=0;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const h=Math.max(1,heights[r][c]*verticalScale);
+      dummy.position.set(originX+c*cell+cell/2,h/2,zForRow(r)+cell/2);
+      dummy.scale.set(1,h,1);
+      dummy.updateMatrix();
+      voxelMesh.setMatrixAt(index,dummy.matrix);
+      const col=colorForHeight(heights[r][c]);
+      voxelMesh.setColorAt(index,col);
+      index++;
+    }
+  }
+  voxelMesh.instanceMatrix.needsUpdate=true;
+  if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
+}
+rebuildVoxels();
+terrainGroup.add(voxelMesh);
+
+// Fine voxel-like cell boundaries, optional.
+const gridMaterial=new THREE.LineBasicMaterial({color:0x344235,transparent:true,opacity:.22});
+let gridLines=null;
+function makeGrid(){
+  const points=[];
+  for(let r=0;r<rows;r+=2){
+    const z=zForRow(r);
+    for(let c=0;c<cols-1;c++){
+      const x1=originX+c*cell,x2=x1+cell;
+      points.push(new THREE.Vector3(x1,heightAt(r,c)+.5,z),new THREE.Vector3(x2,heightAt(r,c+1)+.5,z));
+    }
+  }
+  for(let c=0;c<cols;c+=2){
+    const x=originX+c*cell;
+    for(let r=0;r<rows-1;r++){
+      const z1=zForRow(r),z2=z1-cell;
+      points.push(new THREE.Vector3(x,heightAt(r,c)+.5,z1),new THREE.Vector3(x,heightAt(r+1,c)+.5,z2));
+    }
+  }
+  const g=new THREE.BufferGeometry().setFromPoints(points);
+  return new THREE.LineSegments(g,gridMaterial);
+}
+gridLines=makeGrid(); gridLines.visible=false; world.add(gridLines);
+
+// Location conversion based on geographic bounds.
+function coordToWorld(lon,lat){
+  const c=(lon-terrain.bounds.west)/(terrain.bounds.east-terrain.bounds.west)*(cols-1);
+  const r=(lat-terrain.bounds.south)/(terrain.bounds.north-terrain.bounds.south)*(rows-1);
+  return {x:originX+c*cell,z:zForRow(r),r:Math.max(0,Math.min(rows-1,Math.round(r))),c:Math.max(0,Math.min(cols-1,Math.round(c)))};
+}
+function addMarker(info,label,color){
+  const p=coordToWorld(info.longitude,info.latitude);
+  const y=heightAt(p.r,p.c);
+  const pin=new THREE.Group();
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,18,8),new THREE.MeshStandardMaterial({color}));
+  stem.position.y=y+9;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(3.2,16,12),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.18}));
+  head.position.y=y+20;
+  pin.add(stem,head); pin.position.set(p.x,0,p.z);
+  const canvas=document.createElement('canvas'); canvas.width=512;canvas.height=112;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fffdf4';ctx.strokeStyle=color;ctx.lineWidth=8;
+  ctx.beginPath();ctx.roundRect(4,4,504,104,20);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#222';ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,58);
+  const tex=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));
+  sprite.scale.set(44,9.6,1);sprite.position.set(p.x,y+29,p.z);
+  markerGroup.add(pin,sprite);
+}
+addMarker(DATA.markers.tojo,'戸定邸','#d43b35');
+addMarker(DATA.markers.ono,'小野遺跡（想定地）','#246fba');
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(width+150,depth+150),new THREE.MeshStandardMaterial({color:0x66765d,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-1*verticalScale;ground.receiveShadow=true;
+world.add(ground);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.07;
+controls.target.set(0,18,0);
+camera.position.set(950,780,1050);
+controls.update();
+
+function updateVertical(){
+  verticalScale=Number(verticalSlider.value);
+  document.getElementById('verticalValue').textContent=verticalScale.toFixed(2)+'倍';
+  rebuildVoxels();
+  ground.position.y=-1*verticalScale;
+  if(gridLines){world.remove(gridLines);gridLines.geometry.dispose();gridLines=makeGrid();gridLines.visible=document.getElementById('showGrid').checked;world.add(gridLines);}
+}
+verticalSlider.addEventListener('input',updateVertical);
+document.getElementById('showMarkers').addEventListener('change',e=>markerGroup.visible=e.target.checked);
+document.getElementById('showGrid').addEventListener('change',e=>gridLines.visible=e.target.checked);
+function resetView(){camera.position.set(950,780,1050);controls.target.set(0,18,0);controls.update();}
+document.getElementById('reset').addEventListener('click',resetView);
+document.getElementById('top').addEventListener('click',()=>{camera.position.set(0,1800,1);controls.target.set(0,10,0);controls.update();});
+document.getElementById('tilt').addEventListener('click',resetView);
+
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+animate();
+</script>
+</body>
+</html>
