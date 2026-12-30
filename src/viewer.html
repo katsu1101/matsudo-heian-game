@@ -32,18 +32,12 @@ button:hover{background:#49634f}
   <h1>石世の里・3D地形ビューア</h1>
   <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）</div>
   <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="4"><span id="verticalValue">4.0倍</span></div>
-  <div class="row"><label><input id="showLand" type="checkbox"> 土地利用を表示</label><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
+  <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
   <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
   <div class="actions">
     <button id="reset">視点をリセット</button>
     <button id="top">真上から見る</button>
     <button id="tilt">斜めから見る</button>
-  </div>
-  <div class="legend">
-    <div class="key"><i class="swatch" style="background:#a85d3d"></i>集落（小野遺跡）</div>
-    <div class="key"><i class="swatch" style="background:#e8d7a6"></i>畑</div>
-    <div class="key"><i class="swatch" style="background:#63a96b"></i>水田</div>
-    <div class="key"><i class="swatch" style="background:#78916b"></i>地形・森林等</div>
   </div>
   <div class="legend">
     <div class="key"><i class="swatch" style="background:#7ec8e3"></i>一番低い場所（〜5m）</div>
@@ -70,7 +64,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const DATA = __DATA_JSON__;
 const terrain = DATA.terrain;
 const heights = terrain.elevation_m;
-const landUse = DATA.landUse;
 const rows = terrain.height, cols = terrain.width;
 const cell = terrain.cell_size_m_approx;
 const host = document.getElementById('scene');
@@ -97,10 +90,8 @@ scene.add(sun);
 const world = new THREE.Group();
 scene.add(world);
 const terrainGroup = new THREE.Group();
-const landGroup = new THREE.Group();
 const markerGroup = new THREE.Group();
-world.add(terrainGroup,landGroup,markerGroup);
-landGroup.visible=false;
+world.add(terrainGroup,markerGroup);
 
 // Coordinates: X east-west, Z north-south. Grid is 5m.
 const width = (cols-1)*cell, depth=(rows-1)*cell;
@@ -146,31 +137,6 @@ function rebuildVoxels(){
 }
 rebuildVoxels();
 terrainGroup.add(voxelMesh);
-
-const landMaterials={
- village:new THREE.MeshStandardMaterial({color:0xa85d3d,roughness:1}),
- field:new THREE.MeshStandardMaterial({color:0xe8d7a6,roughness:1}),
- paddy:new THREE.MeshStandardMaterial({color:0x63a96b,roughness:1})
-};
-const landMeshes={};
-for(const key of Object.keys(landMaterials)){
-  const geo=new THREE.BufferGeometry();
-  const verts=[];
-  for(let r=0;r<rows-1;r++){
-    for(let c=0;c<cols-1;c++){
-      if(landUse[r][c]!==key) continue;
-      const x=originX+c*cell, z=zForRow(r)-cell;
-      const y=heightAt(r,c)+0.35;
-      verts.push(x,y,z, x+cell,y,z, x+cell,y,z+cell, x,y,z, x+cell,y,z+cell, x,y,z+cell);
-    }
-  }
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-  geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,landMaterials[key]);
-  mesh.material.side=THREE.DoubleSide;
-  mesh.receiveShadow=true;
-  landGroup.add(mesh); landMeshes[key]=mesh;
-}
 
 // Fine voxel-like cell boundaries, optional.
 const gridMaterial=new THREE.LineBasicMaterial({color:0x344235,transparent:true,opacity:.22});
@@ -238,26 +204,10 @@ function updateVertical(){
   verticalScale=Number(verticalSlider.value);
   document.getElementById('verticalValue').textContent=verticalScale.toFixed(2)+'倍';
   rebuildVoxels();
-  for(const child of landGroup.children){
-    // Rebuild the overlay geometry so it stays just above the terrain tops.
-    const key=Object.keys(landMeshes).find(name=>landMeshes[name]===child);
-    if(!key) continue;
-    const verts=[];
-    for(let r=0;r<rows-1;r++)for(let c=0;c<cols-1;c++){
-      if(landUse[r][c]!==key) continue;
-      const x=originX+c*cell,z=zForRow(r)-cell,y=heightAt(r,c)+0.35;
-      verts.push(x,y,z,x+cell,y,z,x+cell,y,z+cell,x,y,z,x+cell,y,z+cell,x,y,z+cell);
-    }
-    child.geometry.dispose();
-    child.geometry=new THREE.BufferGeometry();
-    child.geometry.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-    child.geometry.computeVertexNormals();
-  }
   ground.position.y=-1*verticalScale;
   if(gridLines){world.remove(gridLines);gridLines.geometry.dispose();gridLines=makeGrid();gridLines.visible=document.getElementById('showGrid').checked;world.add(gridLines);}
 }
 verticalSlider.addEventListener('input',updateVertical);
-document.getElementById('showLand').addEventListener('change',e=>landGroup.visible=e.target.checked);
 document.getElementById('showMarkers').addEventListener('change',e=>markerGroup.visible=e.target.checked);
 document.getElementById('showGrid').addEventListener('change',e=>gridLines.visible=e.target.checked);
 function resetView(){camera.position.set(950,780,1050);controls.target.set(0,18,0);controls.update();}

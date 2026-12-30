@@ -8,14 +8,13 @@ async function readJson(path) {
   return JSON.parse(await readFile(join(root, path), 'utf8'));
 }
 
-const [template, terrain, landuse, markers] = await Promise.all([
+const [template, terrain, markers] = await Promise.all([
   readFile(join(root, 'src/viewer.html'), 'utf8'),
   readJson('data/terrain.json'),
-  readJson('data/landuse.json'),
   readJson('data/markers.json'),
 ]);
 
-const data = { terrain, landUse: landuse.landUse, markers };
+const data = { terrain, markers };
 if (!template.includes('__DATA_JSON__')) {
   throw new Error('src/viewer.html に __DATA_JSON__ が見つかりません');
 }

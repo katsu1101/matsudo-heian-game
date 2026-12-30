@@ -7,7 +7,6 @@
 
 - `src/viewer.html` — ビューア本体（プログラム）
 - `data/terrain.json` — 標高データ（先頭行が南端、296×245）
-- `data/landuse.json` — 土地利用データ
 - `data/markers.json` — 目印（戸定邸・小野遺跡）の位置
 - `scripts/build.mjs` — データを埋め込んで単一HTMLを生成するビルド
 - `scripts/serve.mjs` — 生成物をローカルで配信する簡易サーバー
