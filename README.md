@@ -24,8 +24,11 @@ npm start       # ビルドして http://localhost:8000/ で配信
 
 公開先: https://katsu1101.github.io/matsudo-heian-game/
 
-`main` へマージされると、GitHub Actions（`.github/workflows/deploy.yml`）が
-`npm run build` で `dist/` を生成し、GitHub Pages へ公開します。
+初回だけ、次の2つを行ってください。
 
-初回だけ、リポジトリの Settings → Pages → Build and deployment → Source を
-「GitHub Actions」に設定してください。
+1. リポジトリの Settings → Pages → Build and deployment → Source を
+   「GitHub Actions」に設定する
+2. `.github/workflows/deploy.yml` を作成する（内容はPR本文を参照）
+
+以後は `main` へマージされるたびに、GitHub Actions が
+`npm run build` で `dist/` を生成し、GitHub Pages へ公開します。
