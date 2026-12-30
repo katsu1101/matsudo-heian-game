@@ -1,0 +1,13 @@
+{
+  "tojo": {
+    "longitude": 139.898972,
+    "latitude": 35.777667,
+    "elevation_interpolated_m": 25.0
+  },
+  "ono": {
+    "longitude": 139.9114,
+    "latitude": 35.7836,
+    "elevation_interpolated_m": 25.0,
+    "note": "遺跡範囲の厳密な中心点ではなく、胡録台字小野付近の暫定代表点"
+  }
+}
