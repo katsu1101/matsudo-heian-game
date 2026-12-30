@@ -45,6 +45,12 @@ button:hover{background:#49634f}
     <div class="key"><i class="swatch" style="background:#63a96b"></i>水田</div>
     <div class="key"><i class="swatch" style="background:#78916b"></i>地形・森林等</div>
   </div>
+  <div class="legend">
+    <div class="key"><i class="swatch" style="background:#7ec8e3"></i>一番低い場所（〜10m）</div>
+    <div class="key"><i class="swatch" style="background:#6fbf73"></i>低地（10〜15m）</div>
+    <div class="key"><i class="swatch" style="background:#f3e5c0"></i>中間の高さ（15〜20m）</div>
+    <div class="key"><i class="swatch" style="background:#8b5a2b"></i>高台（20m〜）</div>
+  </div>
   <div id="status">マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動</div>
   <div id="error"></div>
 </section>
@@ -103,14 +109,12 @@ const verticalSlider=document.getElementById('vertical');
 let verticalScale=Number(verticalSlider.value);
 function heightAt(r,c){return heights[r][c]*verticalScale;}
 function colorForHeight(h){
-  // 参照画像と同じ Matplotlib terrain カラーマップを使用。
-  // 標高0〜35mを1m刻みの色テーブルで補間する。
-  const palette = ["#333399", "#2a46ac", "#2058be", "#176bd1", "#0c80e6", "#0393f9", "#00a2e2", "#00b2b2", "#00c088", "#05cd67", "#25d36d", "#41d973", "#5ddf79", "#7de57f", "#99eb85", "#b5f08a", "#d5f791", "#f1fc96", "#f8f695", "#eae48e", "#dad085", "#ccbe7d", "#beac76", "#ae976d", "#a08566", "#92735e", "#825f56", "#8b6b64", "#997c76", "#a9918c", "#b7a39f", "#c5b5b1", "#d5c9c7", "#e3dbd9", "#f1edec", "#ffffff"];
-  const value = Math.max(0, Math.min(35, h));
-  const lower = Math.floor(value);
-  const upper = Math.min(35, lower + 1);
-  const amount = value - lower;
-  return new THREE.Color(palette[lower]).lerp(new THREE.Color(palette[upper]), amount);
+  // 標高5〜25mを5m刻みの4段階で色分けする。
+  // 一番低い場所は水色、低地は緑色、中間の高さはクリーム色、高台は茶色。
+  if (h < 10) return new THREE.Color("#7ec8e3");
+  if (h < 15) return new THREE.Color("#6fbf73");
+  if (h < 20) return new THREE.Color("#f3e5c0");
+  return new THREE.Color("#8b5a2b");
 }
 
 // True voxel terrain: one 5m x 5m column per grid cell.
