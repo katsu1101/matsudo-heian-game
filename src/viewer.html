@@ -131,7 +131,7 @@ voxelMaterial.onBeforeCompile=shader=>{
     .replace('#include <begin_vertex>','#include <begin_vertex>\nvSteep=aSteep;\nvObjNormal=normal;');
   shader.fragmentShader=shader.fragmentShader
     .replace('#include <common>','#include <common>\nvarying float vSteep;\nvarying vec3 vObjNormal;')
-    .replace('#include <color_fragment>','#include <color_fragment>\nif(vSteep>0.5&&abs(vObjNormal.y)<0.5)diffuseColor.rgb*=0.45;');
+    .replace('#include <color_fragment>','#include <color_fragment>\nif(vSteep>0.5&&abs(vObjNormal.y)<0.5)diffuseColor.rgb*=0.28;');
 };
 const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
