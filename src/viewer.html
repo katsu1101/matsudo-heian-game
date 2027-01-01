@@ -116,7 +116,7 @@ scene.add(sky);
   scene.add(fuji,snow);
   // 地平線まで続く遠景の地面（富士山が浮いて見えないように）
   const horizon=new THREE.Mesh(new THREE.CircleGeometry(8900,48),
-    new THREE.MeshBasicMaterial({color:0x8ea184,fog:false}));
+    new THREE.MeshBasicMaterial({color:0x4f613c,fog:false}));
   horizon.rotation.x=-Math.PI/2;horizon.position.y=-1.5;
   scene.add(horizon);
 }
