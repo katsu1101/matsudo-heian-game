@@ -146,6 +146,7 @@ const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
+const streamMap=new Map((DATA.stream?.cells||[]).map(([r,c,e])=>[r*cols+c,e]));
 const routeSet=new Set([...(DATA.route?.cells||[]),...(DATA.houses?.paths||[])].map(([r,c])=>r*cols+c));
 const houseSet=new Set();
 const plotCenter=new Map();
@@ -159,6 +160,7 @@ for(const house of DATA.houses?.houses||[]){
 // 敷地内は中心の高さに整地して、家が段差に埋まらないようにする
 function effectiveHeight(r,c){
   const center=plotCenter.get(r*cols+c);
+  if(streamMap.has(r*cols+c))return Math.min(heights[r][c],streamMap.get(r*cols+c));
   return center?heights[center[0]][center[1]]:heights[r][c];
 }
 const voxelColors=[];
@@ -240,7 +242,7 @@ function rebuildVoxels(){
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
-      const col=routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):(houseSet.has(r*cols+c)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c)));
+      const col=streamMap.has(r*cols+c)?new THREE.Color('#4aa3d8'):(routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):(houseSet.has(r*cols+c)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c)));
       // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
       const hHere=effectiveHeight(r,c);
       // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
