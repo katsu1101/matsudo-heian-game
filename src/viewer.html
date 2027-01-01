@@ -303,7 +303,7 @@ document.getElementById('tilt').addEventListener('click',resetView);
 
 // マイクラ風に歩くモード: WASD移動、マウスで視点、Shiftで走る、Escで終了
 let walking=false, yaw=0, pitch=0;
-let thirdPerson=false, cameraDistance=36;
+let thirdPerson=false, cameraDistance=36, hasWalked=false;
 const playerPos=new THREE.Vector3();
 const avatar=new THREE.Group();
 const avatarBody=new THREE.Mesh(new THREE.CapsuleGeometry(0.45,0.8,4,10),new THREE.MeshStandardMaterial({color:0x3b6ea5}));
@@ -320,10 +320,14 @@ function terrainHeightAtWorld(x,z){
 }
 function startWalk(){
   walking=true; controls.enabled=false;
-  const p=coordToWorld(DATA.markers.ono.longitude,DATA.markers.ono.latitude);
-  playerPos.set(p.x,terrainHeightAtWorld(p.x,p.z),p.z+60);
-  thirdPerson=true; avatar.visible=true;
-  yaw=0; pitch=-0.08;
+  if(!hasWalked){
+    const p=coordToWorld(DATA.markers.ono.longitude,DATA.markers.ono.latitude);
+    playerPos.set(p.x,terrainHeightAtWorld(p.x,p.z),p.z+60);
+    thirdPerson=true;
+    yaw=0; pitch=-0.08;
+    hasWalked=true;
+  }
+  avatar.visible=thirdPerson;
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
   if(matchMedia('(pointer:coarse)').matches)document.getElementById('touchUI').style.display='block';
