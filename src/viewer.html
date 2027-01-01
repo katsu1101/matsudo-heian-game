@@ -261,7 +261,7 @@ function applyKenneyTrees(){
 }
 {
   const loader=new GLTFLoader();
-  ['tree_pineDefaultA','tree_pineDefaultB','tree_pineRoundA'].forEach((name,variant)=>{
+  ['tree_plateau','tree_plateau','tree_plateau'].forEach((name,variant)=>{
     fetch('assets/'+name+'.glb.b64').then(r=>r.text()).then(b64=>{
       const bin=atob(b64.trim());const buf=new Uint8Array(bin.length);
       for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
