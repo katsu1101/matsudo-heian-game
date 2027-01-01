@@ -307,10 +307,11 @@ function updateWalk(now){
   playerPos.y=terrainHeightAtWorld(playerPos.x,playerPos.z);
   avatar.position.copy(playerPos); avatar.rotation.y=yaw+Math.PI;
   if(thirdPerson){
-    // 後ろ斜め45°から見下ろす
+    // 後ろから見下ろす（角度はマウスの上下で調整、初期値45°）
     const back=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-    const horizontal=cameraDistance*Math.cos(Math.PI/4);
-    const vertical=cameraDistance*Math.sin(Math.PI/4);
+    const elevation=Math.max(0.08,Math.min(1.35,Math.PI/4-pitch));
+    const horizontal=cameraDistance*Math.cos(elevation);
+    const vertical=cameraDistance*Math.sin(elevation);
     camera.position.set(playerPos.x+back.x*horizontal,playerPos.y+1.65+vertical,playerPos.z+back.z*horizontal);
     camera.lookAt(playerPos.x,playerPos.y+1.65,playerPos.z);
   }else{
