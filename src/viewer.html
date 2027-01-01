@@ -119,7 +119,7 @@ const originX=-width/2, originZ=-depth/2;
 function zForRow(r){return originZ+(rows-1-r)*cell;}
 const verticalSlider=document.getElementById('vertical');
 let verticalScale=Number(verticalSlider.value);
-function heightAt(r,c){return heights[r][c]*verticalScale;}
+function heightAt(r,c){return effectiveHeight(r,c)*verticalScale;}
 function colorForHeight(h){
   // 標高5〜25mを5m刻みの4段階で色分けする。
   // 一番低い場所は水色、低地は緑色、中間の高さはクリーム色、高台は茶色。
@@ -146,7 +146,21 @@ const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
-const routeSet=new Set((DATA.route?.cells||[]).map(([r,c])=>r*cols+c));
+const routeSet=new Set([...(DATA.route?.cells||[]),...(DATA.houses?.paths||[])].map(([r,c])=>r*cols+c));
+const houseSet=new Set();
+const plotCenter=new Map();
+for(const house of DATA.houses?.houses||[]){
+  const half=Math.floor((house.plot||1)/2);
+  for(let dr=-half;dr<=half;dr++)for(let dc=-half;dc<=half;dc++){
+    houseSet.add((house.cell[0]+dr)*cols+(house.cell[1]+dc));
+    plotCenter.set((house.cell[0]+dr)*cols+(house.cell[1]+dc),house.cell);
+  }
+}
+// 敷地内は中心の高さに整地して、家が段差に埋まらないようにする
+function effectiveHeight(r,c){
+  const center=plotCenter.get(r*cols+c);
+  return center?heights[center[0]][center[1]]:heights[r][c];
+}
 const voxelColors=[];
 
 // 松の木を生やす（茶色は多め、クリーム色はまばら、緑色は稀に）
@@ -161,13 +175,13 @@ function hashCell(r,c){let x=(r*374761393+c*668265263)^0x5bf03635;x=(x^(x>>13))*
 function rebuildTrees(){
   let n=0;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    if(routeSet.has(r*cols+c))continue;
+    if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c))continue;
     const hgt=heights[r][c];
     const density=hgt>=25?0.32:(hgt>=15?0.04:(hgt>5?0.01:0));
     if(density===0||hashCell(r,c)>density)continue;
     const x=originX+c*cell+cell/2+(hashCell(c,r)-0.5)*2.4;
     const z=zForRow(r)+cell/2+(hashCell(r+c,c)-0.5)*2.4;
-    const y=heights[r][c]*verticalScale;
+    const y=effectiveHeight(r,c)*verticalScale;
     const scale=0.8+hashCell(c*3,r*7)*0.7;
     dummy.rotation.set(0,hashCell(r*5,c*3)*Math.PI,0);
     dummy.position.set(x,y+2.5*scale,z); dummy.scale.set(scale,scale,scale); dummy.updateMatrix();
@@ -187,22 +201,51 @@ function rebuildTrees(){
   dummy.scale.set(1,1,1); dummy.rotation.set(0,0,0);
 }
 
+
+// 集落の家（試作）: 土壁と茅葺き屋根
+const houseWallMesh=new THREE.InstancedMesh(
+  new THREE.BoxGeometry(4.2,2.6,3.4),
+  new THREE.MeshStandardMaterial({color:0xd9c49a,roughness:1}),64);
+const houseRoofMesh=new THREE.InstancedMesh(
+  new THREE.ConeGeometry(3.4,2.2,4),
+  new THREE.MeshStandardMaterial({color:0x8a6b35,roughness:1}),64);
+houseWallMesh.castShadow=true; houseRoofMesh.castShadow=true;
+function rebuildHouses(){
+  const list=DATA.houses?.houses||[];
+  list.forEach((house,i)=>{
+    const [r,c]=house.cell;
+    const x=originX+c*cell+cell/2, z=zForRow(r)+cell/2;
+    const y=effectiveHeight(r,c)*verticalScale;
+    dummy.rotation.set(0,house.rotation||0,0);
+    const size=(house.house||1)*cell*0.82;
+    dummy.position.set(x,y+1.3,z); dummy.scale.set(size/4.2,1,size/3.4); dummy.updateMatrix();
+    houseWallMesh.setMatrixAt(i,dummy.matrix);
+    dummy.rotation.set(0,(house.rotation||0)+Math.PI/4,0);
+    dummy.position.set(x,y+2.6+1.1,z); dummy.scale.set(size/4.2*1.15,1,size/3.4*0.9); dummy.updateMatrix();
+    houseRoofMesh.setMatrixAt(i,dummy.matrix);
+  });
+  houseWallMesh.count=list.length; houseRoofMesh.count=list.length;
+  houseWallMesh.instanceMatrix.needsUpdate=true;
+  houseRoofMesh.instanceMatrix.needsUpdate=true;
+  dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1);
+}
+
 function rebuildVoxels(){
   let index=0;
   for(let r=0;r<rows;r++){
     for(let c=0;c<cols;c++){
-      const h=Math.max(1,heights[r][c]*verticalScale);
+      const h=Math.max(1,effectiveHeight(r,c)*verticalScale);
       dummy.rotation.set(0,0,0);
       dummy.position.set(originX+c*cell+cell/2,h/2,zForRow(r)+cell/2);
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
-      const col=routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):colorForHeight(heights[r][c]);
+      const col=routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):(houseSet.has(r*cols+c)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c)));
       // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
-      const hHere=heights[r][c];
+      const hHere=effectiveHeight(r,c);
       // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
       // 順序: +x(東), -x(西), +z(南), -z(北)
-      const drop=(rr,cc)=>(rr>=0&&rr<rows&&cc>=0&&cc<cols&&hHere-heights[rr][cc]>1.2)?1:0;
+      const drop=(rr,cc)=>(rr>=0&&rr<rows&&cc>=0&&cc<cols&&hHere-effectiveHeight(rr,cc)>1.2)?1:0;
       steepArray[index*4]=drop(r,c+1);
       steepArray[index*4+1]=drop(r,c-1);
       steepArray[index*4+2]=drop(r-1,c);
@@ -215,9 +258,10 @@ function rebuildVoxels(){
   voxelMesh.instanceMatrix.needsUpdate=true;
   if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
   rebuildTrees();
+  rebuildHouses();
 }
 rebuildVoxels();
-terrainGroup.add(voxelMesh,trunkMesh,foliageMesh);
+terrainGroup.add(voxelMesh,trunkMesh,foliageMesh,houseWallMesh,houseRoofMesh);
 
 // Fine voxel-like cell boundaries, optional.
 const gridMaterial=new THREE.LineBasicMaterial({color:0x344235,transparent:true,opacity:.22});
@@ -316,7 +360,7 @@ const walkButton=document.getElementById('walk');
 function terrainHeightAtWorld(x,z){
   const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
   const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
-  return heights[r][c]*verticalScale;
+  return effectiveHeight(r,c)*verticalScale;
 }
 function startWalk(){
   walking=true; controls.enabled=false;
