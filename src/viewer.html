@@ -220,7 +220,7 @@ function rebuildTrees(){
     const z=zForRow(r)+cell/2+(hashCell(r+c,c)-0.5)*2.4;
     const y=effectiveHeight(r,c)*verticalScale;
     const scale=0.8+hashCell(c*3,r*7)*0.7;
-    treePositions.push({x,y,z,scale,rot:hashCell(r*5,c*3)*Math.PI,variant:(hashCell(r*11,c*13)*3)|0});
+    treePositions.push({x,y,z,scale,rot:hashCell(r*5,c*3)*Math.PI,variant:(()=>{const v=hashCell(r*11,c*13);return v<0.5?0:(v<0.75?1:2);})()});
     dummy.rotation.set(0,hashCell(r*5,c*3)*Math.PI,0);
     dummy.position.set(x,y+2.5*scale,z); dummy.scale.set(scale,scale,scale); dummy.updateMatrix();
     trunkMesh.setMatrixAt(n,dummy.matrix);
@@ -261,7 +261,7 @@ function applyKenneyTrees(){
 }
 {
   const loader=new GLTFLoader();
-  ['tree_plateau','tree_plateau','tree_plateau'].forEach((name,variant)=>{
+  ['tree_plateau','tree_pineDefaultA','tree_oak'].forEach((name,variant)=>{
     fetch('assets/'+name+'.glb.b64').then(r=>r.text()).then(b64=>{
       const bin=atob(b64.trim());const buf=new Uint8Array(bin.length);
       for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
