@@ -41,6 +41,7 @@ button:hover{background:#49634f}
   <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）<br>現代の地形です（道路・線路・堤防の盛土を含みます）</div>
   <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="2"><span id="verticalValue">2.0倍</span></div>
   <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
+  <div class="row"><label><input id="heianTerrain" type="checkbox"> 平安風推定（盛土を除去・試作）</label></div>
   <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
   <div class="actions">
     <button id="reset">視点をリセット</button>
@@ -71,7 +72,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const DATA = __DATA_JSON__;
 const terrain = DATA.terrain;
-const heights = terrain.elevation_m;
+let heights = terrain.elevation_m;
 const rows = terrain.height, cols = terrain.width;
 const cell = terrain.cell_size_m_approx;
 const host = document.getElementById('scene');
@@ -216,6 +217,10 @@ function updateVertical(){
   if(gridLines){world.remove(gridLines);gridLines.geometry.dispose();gridLines=makeGrid();gridLines.visible=document.getElementById('showGrid').checked;world.add(gridLines);}
 }
 verticalSlider.addEventListener('input',updateVertical);
+document.getElementById('heianTerrain').addEventListener('change',e=>{
+  heights = e.target.checked ? DATA.terrainHeian.elevation_m : terrain.elevation_m;
+  rebuildVoxels();
+});
 document.getElementById('showMarkers').addEventListener('change',e=>markerGroup.visible=e.target.checked);
 document.getElementById('showGrid').addEventListener('change',e=>gridLines.visible=e.target.checked);
 function resetView(){camera.position.set(1900,1560,2100);controls.target.set(0,18,0);controls.update();}
