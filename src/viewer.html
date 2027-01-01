@@ -357,6 +357,7 @@ const avatarHead=new THREE.Mesh(new THREE.SphereGeometry(0.32,14,10),new THREE.M
 avatarHead.position.y=1.72;
 avatar.add(avatarBody,avatarHead); avatar.visible=false; world.add(avatar);
 const keys={};
+let velocityY=0;
 const walkButton=document.getElementById('walk');
 function terrainHeightAtWorld(x,z){
   const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
@@ -376,7 +377,7 @@ function startWalk(){
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
   if(matchMedia('(pointer:coarse)').matches)document.getElementById('touchUI').style.display='block';
-  document.getElementById('help').textContent='WASD／左スティック：移動 / 右スティック：視点 / V・Yボタン：視点切替 / Esc：終了';
+  document.getElementById('help').textContent='WASD／左スティック：移動 / スペース・Aボタン：ジャンプ / V・Yボタン：視点切替 / Esc：終了';
   document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
   renderer.domElement.requestPointerLock?.();
 }
@@ -418,7 +419,7 @@ function pollGamepad(dt){
   const pressed=i=>!!(pad.buttons[i]&&pad.buttons[i].pressed);
   if(pressed(3)&&!padButtonsPrev[3]){thirdPerson=!thirdPerson;avatar.visible=thirdPerson;}
   padButtonsPrev=pad.buttons.map(b=>b.pressed);
-  return {lx,ly,run:pressed(7)||pressed(1)};
+  return {lx,ly,run:pressed(7)||pressed(1),jump:pressed(0)};
 }
 
 let lastTime=performance.now();
@@ -446,7 +447,7 @@ function updateWalk(now){
       const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
       return routeSet.has(r*cols+c);
     };
-    const canStep=(x,z)=>onRoad(x,z)||Math.abs(terrainHeightAtWorld(x,z)-groundY)<=stepLimit;
+    const canStep=(x,z)=>onRoad(x,z)||terrainHeightAtWorld(x,z)<=playerPos.y+stepLimit;
     const tryX=playerPos.x+move.x;
     if(canStep(tryX,playerPos.z))playerPos.x=tryX;
     const tryZ=playerPos.z+move.z;
@@ -454,7 +455,11 @@ function updateWalk(now){
   }
   playerPos.x=Math.max(originX,Math.min(originX+width,playerPos.x));
   playerPos.z=Math.max(originZ,Math.min(originZ+depth,playerPos.z));
-  playerPos.y=terrainHeightAtWorld(playerPos.x,playerPos.z);
+  const groundY2=terrainHeightAtWorld(playerPos.x,playerPos.z);
+  if((keys.Space||(pad&&pad.jump))&&playerPos.y<=groundY2+0.01)velocityY=16*verticalScale;
+  velocityY-=42*verticalScale*dt;
+  playerPos.y+=velocityY*dt;
+  if(playerPos.y<=groundY2){playerPos.y=groundY2;velocityY=0;}
   avatar.position.copy(playerPos); avatar.rotation.y=yaw+Math.PI;
   if(thirdPerson){
     // 後ろから見下ろす（角度はマウスの上下で調整、初期値45°）
