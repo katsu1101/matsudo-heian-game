@@ -45,11 +45,11 @@ button:hover{background:#49634f}
 <section id="panel">
   <h1>松戸・3D地形ビューア</h1>
   <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）<br>現代の地形です（道路・線路・堤防の盛土を含みます）</div>
-  <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="2"><span id="verticalValue">2.0倍</span></div>
+  <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="1"><span id="verticalValue">1.00倍</span></div>
   <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
   <div class="row"><label><input id="heianTerrain" type="checkbox" checked> 平安風推定（盛土を除去・試作）</label></div>
   <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
-  <div class="row"><label><input id="meshMode" type="checkbox"> 三角メッシュで表示（実験）</label></div>
+  <div class="row"><label><input id="meshMode" type="checkbox" checked> 三角メッシュで表示（実験）</label></div>
   <div class="actions">
     <button id="reset">視点をリセット</button>
     <button id="top">真上から見る</button>
@@ -265,7 +265,7 @@ function rebuildVoxels(){
 }
 rebuildVoxels();
 const meshTerrain=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
-meshTerrain.castShadow=true;meshTerrain.receiveShadow=true;meshTerrain.visible=false;
+meshTerrain.castShadow=true;meshTerrain.receiveShadow=true;meshTerrain.visible=true;voxelMesh.visible=false;
 function rebuildMeshTerrain(){
   const positions=new Float32Array(rows*cols*3),colors=new Float32Array(rows*cols*3);
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
