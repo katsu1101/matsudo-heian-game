@@ -342,7 +342,7 @@ const grassGeometry=(()=>{
   return geo;
 })();
 const grassMesh=new THREE.InstancedMesh(grassGeometry,
-  new THREE.MeshBasicMaterial({map:makeGrassTexture(),alphaTest:0.45,side:THREE.DoubleSide}) // 光の当たり方で濃くならないよう陰影なし,300000);
+  new THREE.MeshBasicMaterial({map:makeGrassTexture(),alphaTest:0.45,side:THREE.DoubleSide}),300000); // 光の当たり方で濃くならないよう陰影なし
 grassMesh.frustumCulled=false;
 terrainGroup.add(grassMesh);
 function rebuildGrass(){
