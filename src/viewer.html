@@ -245,6 +245,8 @@ function startWalk(){
   camera.position.set(p.x,terrainHeightAtWorld(p.x,p.z)+8,p.z+60);
   yaw=0; pitch=-0.08;
   walkButton.textContent='歩くのをやめる';
+  document.getElementById('panel').style.display='none';
+  document.getElementById('help').textContent='WASD：移動 / Shift：走る / Esc：終了';
   document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
   renderer.domElement.requestPointerLock?.();
 }
@@ -252,6 +254,8 @@ function stopWalk(){
   walking=false; controls.enabled=true;
   document.exitPointerLock?.();
   walkButton.textContent='歩く（マイクラ風）';
+  document.getElementById('panel').style.display='';
+  document.getElementById('help').innerHTML='左ドラッグ：視点回転<br>ホイール：拡大・縮小<br>右ドラッグ：表示位置の移動';
   document.getElementById('status').textContent='マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動';
   resetView();
 }
