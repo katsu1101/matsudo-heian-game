@@ -112,7 +112,11 @@ host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x6a7a55,1.15));
 const sun = new THREE.DirectionalLight(0xffe8c0,2.1);
 sun.position.set(-500,900,600); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(4096,4096);
+sun.shadow.camera.left=-1900;sun.shadow.camera.right=1900;
+sun.shadow.camera.top=1900;sun.shadow.camera.bottom=-1900;
+sun.shadow.camera.near=100;sun.shadow.camera.far=3500;
+sun.shadow.bias=-0.0005;
 scene.add(sun);
 
 const world = new THREE.Group();
