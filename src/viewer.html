@@ -232,6 +232,14 @@ document.getElementById('tilt').addEventListener('click',resetView);
 
 // マイクラ風に歩くモード: WASD移動、マウスで視点、Shiftで走る、Escで終了
 let walking=false, yaw=0, pitch=0;
+let thirdPerson=false, cameraDistance=36;
+const playerPos=new THREE.Vector3();
+const avatar=new THREE.Group();
+const avatarBody=new THREE.Mesh(new THREE.CapsuleGeometry(0.45,0.8,4,10),new THREE.MeshStandardMaterial({color:0x3b6ea5}));
+avatarBody.position.y=0.85;
+const avatarHead=new THREE.Mesh(new THREE.SphereGeometry(0.32,14,10),new THREE.MeshStandardMaterial({color:0xf2c9a0}));
+avatarHead.position.y=1.72;
+avatar.add(avatarBody,avatarHead); avatar.visible=false; world.add(avatar);
 const keys={};
 const walkButton=document.getElementById('walk');
 function terrainHeightAtWorld(x,z){
@@ -242,16 +250,17 @@ function terrainHeightAtWorld(x,z){
 function startWalk(){
   walking=true; controls.enabled=false;
   const p=coordToWorld(DATA.markers.ono.longitude,DATA.markers.ono.latitude);
-  camera.position.set(p.x,terrainHeightAtWorld(p.x,p.z)+1.65,p.z+60);
+  playerPos.set(p.x,terrainHeightAtWorld(p.x,p.z),p.z+60);
+  thirdPerson=true; avatar.visible=true;
   yaw=0; pitch=-0.08;
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
-  document.getElementById('help').textContent='WASD：移動 / Shift：走る / Esc：終了';
+  document.getElementById('help').textContent='WASD：移動 / Shift：走る / V：視点切替 / Esc：終了';
   document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
   renderer.domElement.requestPointerLock?.();
 }
 function stopWalk(){
-  walking=false; controls.enabled=true;
+  walking=false; controls.enabled=true; avatar.visible=false;
   document.exitPointerLock?.();
   walkButton.textContent='歩く（マイクラ風）';
   document.getElementById('panel').style.display='';
@@ -266,7 +275,11 @@ document.addEventListener('mousemove',e=>{
   yaw-=e.movementX*0.0022; pitch-=e.movementY*0.0022;
   pitch=Math.max(-1.4,Math.min(1.4,pitch));
 });
-window.addEventListener('keydown',e=>{keys[e.code]=true; if(walking&&e.code==='Escape')stopWalk();});
+window.addEventListener('keydown',e=>{keys[e.code]=true;
+  if(walking&&e.code==='Escape')stopWalk();
+  if(walking&&e.code==='KeyV'&&!e.repeat){thirdPerson=!thirdPerson; avatar.visible=thirdPerson;}
+});
+window.addEventListener('wheel',e=>{if(walking&&thirdPerson)cameraDistance=Math.max(14,Math.min(90,cameraDistance+e.deltaY*0.03));},{passive:true});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 let lastTime=performance.now();
 function updateWalk(now){
@@ -284,16 +297,28 @@ function updateWalk(now){
     move.normalize().multiplyScalar(speed*dt);
     // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
     const stepLimit=1.2*verticalScale;
-    const groundY=terrainHeightAtWorld(camera.position.x,camera.position.z);
-    const tryX=camera.position.x+move.x;
-    if(Math.abs(terrainHeightAtWorld(tryX,camera.position.z)-groundY)<=stepLimit)camera.position.x=tryX;
-    const tryZ=camera.position.z+move.z;
-    if(Math.abs(terrainHeightAtWorld(camera.position.x,tryZ)-groundY)<=stepLimit)camera.position.z=tryZ;
+    const groundY=terrainHeightAtWorld(playerPos.x,playerPos.z);
+    const tryX=playerPos.x+move.x;
+    if(Math.abs(terrainHeightAtWorld(tryX,playerPos.z)-groundY)<=stepLimit)playerPos.x=tryX;
+    const tryZ=playerPos.z+move.z;
+    if(Math.abs(terrainHeightAtWorld(playerPos.x,tryZ)-groundY)<=stepLimit)playerPos.z=tryZ;
   }
-  camera.position.x=Math.max(originX,Math.min(originX+width,camera.position.x));
-  camera.position.z=Math.max(originZ,Math.min(originZ+depth,camera.position.z));
-  camera.position.y=terrainHeightAtWorld(camera.position.x,camera.position.z)+1.65;
-  camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch; camera.rotation.z=0;
+  playerPos.x=Math.max(originX,Math.min(originX+width,playerPos.x));
+  playerPos.z=Math.max(originZ,Math.min(originZ+depth,playerPos.z));
+  playerPos.y=terrainHeightAtWorld(playerPos.x,playerPos.z);
+  avatar.position.copy(playerPos); avatar.rotation.y=yaw+Math.PI;
+  if(thirdPerson){
+    // 後ろから見下ろす（角度はマウスの上下で調整、初期値45°）
+    const back=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+    const elevation=Math.max(0.08,Math.min(1.35,Math.PI/4-pitch));
+    const horizontal=cameraDistance*Math.cos(elevation);
+    const vertical=cameraDistance*Math.sin(elevation);
+    camera.position.set(playerPos.x+back.x*horizontal,playerPos.y+1.65+vertical,playerPos.z+back.z*horizontal);
+    camera.lookAt(playerPos.x,playerPos.y+1.65,playerPos.z);
+  }else{
+    camera.position.set(playerPos.x,playerPos.y+1.65,playerPos.z);
+    camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch; camera.rotation.z=0;
+  }
 }
 
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
