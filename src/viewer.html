@@ -335,7 +335,7 @@ function rebuildGrass(){
       dummy.position.set(originX+c*cell+cell/2+(hashCell(c*11+k,r)-0.5)*4,effectiveHeight(r,c)*verticalScale,zForRow(r)+cell/2+(hashCell(r,c*11+k)-0.5)*4);
       dummy.scale.set(height*1.4,height,height*1.4);dummy.updateMatrix();
       grassMesh.setMatrixAt(n,dummy.matrix);
-      grassMesh.setColorAt(n,colorForHeight(effectiveHeight(r,c)).lerp(new THREE.Color(0x3f7a2e),0.35));
+      grassMesh.setColorAt(n,colorForHeight(effectiveHeight(r,c)).lerp(new THREE.Color(0x3f7a2e),hgt<5?0:0.35)); // 湿地帯（標高5m未満）は地面と同じ色
       n++;
     }
   }
