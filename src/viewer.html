@@ -146,7 +146,7 @@ const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
-const routeSet=new Set((DATA.route?.cells||[]).map(([r,c])=>r*cols+c));
+const routeSet=new Set([...(DATA.route?.cells||[]),...(DATA.houses?.paths||[])].map(([r,c])=>r*cols+c));
 const houseSet=new Set();
 const plotCenter=new Map();
 for(const house of DATA.houses?.houses||[]){
