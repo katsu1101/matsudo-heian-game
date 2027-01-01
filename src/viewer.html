@@ -391,6 +391,16 @@ const keys={};
 let velocityY=0;
 const walkButton=document.getElementById('walk');
 function terrainHeightAtWorld(x,z){
+  if(document.getElementById('meshMode')?.checked){
+    // 三角メッシュの面に合わせて、格子点の間を補間する
+    const fc=Math.max(0,Math.min(cols-1.001,(x-originX)/cell-0.5));
+    const fr=Math.max(0,Math.min(rows-1.001,rows-1-((z-originZ)/cell-0.5)));
+    const c0=Math.floor(fc),r0=Math.floor(fr),tc=fc-c0,tr=fr-r0;
+    const h00=effectiveHeight(r0,c0),h01=effectiveHeight(r0,c0+1);
+    const h10=effectiveHeight(r0+1,c0),h11=effectiveHeight(r0+1,c0+1);
+    const h=(h00*(1-tc)+h01*tc)*(1-tr)+(h10*(1-tc)+h11*tc)*tr;
+    return h*verticalScale;
+  }
   const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
   const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
   return effectiveHeight(r,c)*verticalScale;
