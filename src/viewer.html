@@ -221,7 +221,7 @@ function rebuildTrees(){
     if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c)||paddySet.has(r*cols+c)||fieldSet.has(r*cols+c))continue;
     const hgt=heights[r][c];
     const slope=Math.max(Math.abs(hgt-(heights[r-1]?.[c]??hgt)),Math.abs(hgt-(heights[r+1]?.[c]??hgt)),Math.abs(hgt-(heights[r][c-1]??hgt)),Math.abs(hgt-(heights[r][c+1]??hgt)));
-    const density=slope>=1.2?0.9:(hgt>=25?0.58:(hgt>=15?0.08:(hgt>5?0.02:0)));
+    const density=slope>=1.2?0.7:(hgt>=25?0.58:(hgt>=15?0.08:(hgt>5?0.02:0)));
     if(density===0||hashCell(r,c)>density)continue;
     const x=originX+c*cell+cell/2+(hashCell(c,r)-0.5)*2.4;
     const z=zForRow(r)+cell/2+(hashCell(r+c,c)-0.5)*2.4;
