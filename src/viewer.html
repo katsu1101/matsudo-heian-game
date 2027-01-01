@@ -182,7 +182,7 @@ function rebuildTrees(){
   trunkMesh.count=n; foliageMesh.count=n*3;
   trunkMesh.instanceMatrix.needsUpdate=true;
   foliageMesh.instanceMatrix.needsUpdate=true;
-  dummy.scale.set(1,1,1);
+  dummy.scale.set(1,1,1); dummy.rotation.set(0,0,0);
 }
 
 function rebuildVoxels(){
@@ -190,6 +190,7 @@ function rebuildVoxels(){
   for(let r=0;r<rows;r++){
     for(let c=0;c<cols;c++){
       const h=Math.max(1,heights[r][c]*verticalScale);
+      dummy.rotation.set(0,0,0);
       dummy.position.set(originX+c*cell+cell/2,h/2,zForRow(r)+cell/2);
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
