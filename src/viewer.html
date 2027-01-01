@@ -290,8 +290,8 @@ function applyKenneyTrees(){
 
 // 草（水辺は高く、高地は低く）
 const grassMesh=new THREE.InstancedMesh(
-  new THREE.ConeGeometry(0.38,1,5),
-  new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),90000);
+  new THREE.ConeGeometry(0.55,1,5),
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),220000);
 grassMesh.frustumCulled=false;
 terrainGroup.add(grassMesh);
 function rebuildGrass(){
@@ -300,7 +300,7 @@ function rebuildGrass(){
     if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c)||paddySet.has(r*cols+c)||fieldSet.has(r*cols+c)||streamSet.has(r*cols+c))continue;
     const hgt=heights[r][c];
     if(hgt<=2)continue;
-    const density=hgt<5?0.30:(hgt<15?0.18:0.09);
+    const density=hgt<5?0.95:(hgt<15?0.65:0.35);
     if(hashCell(r*3+1,c*7+2)>density)continue;
     const height=(hgt<5?2.3:(hgt<15?1.4:0.8))*(0.7+hashCell(c*5,r*3)*0.7);
     dummy.rotation.set((hashCell(r,c*3)-0.5)*0.25,hashCell(c,r*5)*Math.PI,(hashCell(r*7,c)-0.5)*0.25);
