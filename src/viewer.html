@@ -176,7 +176,7 @@ gridLines=makeGrid(); gridLines.visible=false; world.add(gridLines);
 function coordToWorld(lon,lat){
   const c=(lon-terrain.bounds.west)/(terrain.bounds.east-terrain.bounds.west)*(cols-1);
   const r=(lat-terrain.bounds.south)/(terrain.bounds.north-terrain.bounds.south)*(rows-1);
-  return {x:originX+c*cell,z:zForRow(r),r:Math.max(0,Math.min(rows-1,Math.round(r))),c:Math.max(0,Math.min(cols-1,Math.round(c)))};
+  return {x:originX+c*cell+cell/2,z:zForRow(r)+cell/2,r:Math.max(0,Math.min(rows-1,Math.round(r))),c:Math.max(0,Math.min(cols-1,Math.round(c)))};
 }
 function addMarker(info,label,color){
   const p=coordToWorld(info.longitude,info.latitude);
@@ -243,8 +243,8 @@ avatar.add(avatarBody,avatarHead); avatar.visible=false; world.add(avatar);
 const keys={};
 const walkButton=document.getElementById('walk');
 function terrainHeightAtWorld(x,z){
-  const c=Math.max(0,Math.min(cols-1,Math.round((x-originX)/cell)));
-  const r=Math.max(0,Math.min(rows-1,rows-1-Math.round((z-originZ)/cell)));
+  const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
+  const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
   return heights[r][c]*verticalScale;
 }
 function startWalk(){
