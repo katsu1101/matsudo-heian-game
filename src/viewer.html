@@ -56,7 +56,8 @@ button:hover{background:#49634f}
     <button id="walk">歩く（マイクラ風）</button>
   </div>
   <div class="legend">
-    <div class="key"><i class="swatch" style="background:#7ec8e3"></i>一番低い場所（〜5m）</div>
+    <div class="key"><i class="swatch" style="background:#7ec8e3"></i>水面・一番低い場所（〜2m）</div>
+    <div class="key"><i class="swatch" style="background:#b7e3a8"></i>低い土地（2〜5m）</div>
     <div class="key"><i class="swatch" style="background:#6fbf73"></i>低地（5〜15m）</div>
     <div class="key"><i class="swatch" style="background:#f3e5c0"></i>中間の高さ（15〜25m）</div>
     <div class="key"><i class="swatch" style="background:#8b5a2b"></i>高台（25m〜）</div>
@@ -122,7 +123,8 @@ function heightAt(r,c){return heights[r][c]*verticalScale;}
 function colorForHeight(h){
   // 標高5〜25mを5m刻みの4段階で色分けする。
   // 一番低い場所は水色、低地は緑色、中間の高さはクリーム色、高台は茶色。
-  if (h <= 5) return new THREE.Color("#7ec8e3");
+  if (h <= 2) return new THREE.Color("#7ec8e3");
+  if (h <= 5) return new THREE.Color("#b7e3a8");
   if (h < 15) return new THREE.Color("#6fbf73");
   if (h < 25) return new THREE.Color("#f3e5c0");
   return new THREE.Color("#8b5a2b");
