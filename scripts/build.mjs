@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile, cp } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,4 +31,5 @@ await writeFile(join(root, 'dist/ishiyo_no_sato_3d_map.html'), html);
 await writeFile(join(root, 'dist/index.html'), html);
 await copyFile(join(root, 'sitemap.xml'), join(root, 'dist/sitemap.xml'));
 await copyFile(join(root, 'llms.txt'), join(root, 'dist/llms.txt'));
+await cp(join(root, 'assets'), join(root, 'dist/assets'), { recursive: true });
 console.log('dist/ishiyo_no_sato_3d_map.html、dist/index.html、dist/sitemap.xml、dist/llms.txt を生成しました');
