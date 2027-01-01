@@ -47,6 +47,7 @@ button:hover{background:#49634f}
     <button id="reset">視点をリセット</button>
     <button id="top">真上から見る</button>
     <button id="tilt">斜めから見る</button>
+    <button id="walk">歩く（マイクラ風）</button>
   </div>
   <div class="legend">
     <div class="key"><i class="swatch" style="background:#7ec8e3"></i>一番低い場所（〜5m）</div>
@@ -228,8 +229,66 @@ document.getElementById('reset').addEventListener('click',resetView);
 document.getElementById('top').addEventListener('click',()=>{camera.position.set(0,1800,1);controls.target.set(0,10,0);controls.update();});
 document.getElementById('tilt').addEventListener('click',resetView);
 
+
+// マイクラ風に歩くモード: WASD移動、マウスで視点、Shiftで走る、Escで終了
+let walking=false, yaw=0, pitch=0;
+const keys={};
+const walkButton=document.getElementById('walk');
+function terrainHeightAtWorld(x,z){
+  const c=Math.max(0,Math.min(cols-1,Math.round((x-originX)/cell)));
+  const r=Math.max(0,Math.min(rows-1,rows-1-Math.round((z-originZ)/cell)));
+  return heights[r][c]*verticalScale;
+}
+function startWalk(){
+  walking=true; controls.enabled=false;
+  const p=coordToWorld(DATA.markers.ono.longitude,DATA.markers.ono.latitude);
+  camera.position.set(p.x,terrainHeightAtWorld(p.x,p.z)+8,p.z+60);
+  yaw=0; pitch=-0.08;
+  walkButton.textContent='歩くのをやめる';
+  document.getElementById('panel').style.display='none';
+  document.getElementById('help').textContent='WASD：移動 / Shift：走る / Esc：終了';
+  document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
+  renderer.domElement.requestPointerLock?.();
+}
+function stopWalk(){
+  walking=false; controls.enabled=true;
+  document.exitPointerLock?.();
+  walkButton.textContent='歩く（マイクラ風）';
+  document.getElementById('panel').style.display='';
+  document.getElementById('help').innerHTML='左ドラッグ：視点回転<br>ホイール：拡大・縮小<br>右ドラッグ：表示位置の移動';
+  document.getElementById('status').textContent='マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動';
+  resetView();
+}
+walkButton.addEventListener('click',()=>walking?stopWalk():startWalk());
+renderer.domElement.addEventListener('click',()=>{if(walking&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('mousemove',e=>{
+  if(!walking||document.pointerLockElement!==renderer.domElement)return;
+  yaw-=e.movementX*0.0022; pitch-=e.movementY*0.0022;
+  pitch=Math.max(-1.4,Math.min(1.4,pitch));
+});
+window.addEventListener('keydown',e=>{keys[e.code]=true; if(walking&&e.code==='Escape')stopWalk();});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+let lastTime=performance.now();
+function updateWalk(now){
+  const dt=Math.min(0.05,(now-lastTime)/1000); lastTime=now;
+  if(!walking)return;
+  const speed=(keys.ShiftLeft||keys.ShiftRight)?160:55;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)move.add(forward);
+  if(keys.KeyS||keys.ArrowDown)move.sub(forward);
+  if(keys.KeyD||keys.ArrowRight)move.add(right);
+  if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+  if(move.lengthSq()>0)camera.position.addScaledVector(move.normalize(),speed*dt);
+  camera.position.x=Math.max(originX,Math.min(originX+width,camera.position.x));
+  camera.position.z=Math.max(originZ,Math.min(originZ+depth,camera.position.z));
+  camera.position.y=terrainHeightAtWorld(camera.position.x,camera.position.z)+8;
+  camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch; camera.rotation.z=0;
+}
+
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+function animate(now){requestAnimationFrame(animate);updateWalk(now||performance.now());if(!walking)controls.update();renderer.render(scene,camera);}
 animate();
 </script>
 </body>
