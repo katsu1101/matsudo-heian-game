@@ -300,7 +300,7 @@ function rebuildGrass(){
     if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c)||paddySet.has(r*cols+c)||fieldSet.has(r*cols+c)||streamSet.has(r*cols+c))continue;
     const hgt=heights[r][c];
     if(hgt<=2)continue;
-    const density=hgt<5?1:(hgt<15?0.5:0.18);
+    const density=hgt<5?0.5:(hgt<15?0.17:0.05);
     const tufts=Math.round(density*6);
     for(let k=0;k<tufts;k++){
     const height=(hgt<5?2.3:(hgt<15?1.4:0.8))*(0.7+hashCell(c*5,r*3)*0.7);
