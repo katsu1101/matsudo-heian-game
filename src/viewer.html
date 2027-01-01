@@ -499,6 +499,7 @@ function updateWalk(now){
     const horizontal=cameraDistance*Math.cos(elevation);
     const vertical=cameraDistance*Math.sin(elevation);
     camera.position.set(playerPos.x+back.x*horizontal,playerPos.y+1.65+vertical,playerPos.z+back.z*horizontal);
+    camera.position.y=Math.max(camera.position.y,terrainHeightAtWorld(camera.position.x,camera.position.z)+1.2);
     camera.lookAt(playerPos.x,playerPos.y+1.65,playerPos.z);
   }else{
     camera.position.set(playerPos.x,playerPos.y+1.65,playerPos.z);
