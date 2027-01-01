@@ -137,6 +137,7 @@ const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
+const routeSet=new Set((DATA.route?.cells||[]).map(([r,c])=>r*cols+c));
 const voxelColors=[];
 function rebuildVoxels(){
   let index=0;
@@ -147,7 +148,7 @@ function rebuildVoxels(){
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
-      const col=colorForHeight(heights[r][c]);
+      const col=routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):colorForHeight(heights[r][c]);
       // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
       const hHere=heights[r][c];
       // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
