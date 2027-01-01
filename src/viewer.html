@@ -488,7 +488,13 @@ function updateWalk(now){
       const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
       return routeSet.has(r*cols+c);
     };
-    const canStep=(x,z)=>onRoad(x,z)||terrainHeightAtWorld(x,z)<=playerPos.y+stepLimit;
+    const gridHeight=(x,z)=>{
+      const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
+      const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
+      return effectiveHeight(r,c)*verticalScale;
+    };
+    const currentGridY=gridHeight(playerPos.x,playerPos.z);
+    const canStep=(x,z)=>onRoad(x,z)||gridHeight(x,z)-currentGridY<=stepLimit||playerPos.y>terrainHeightAtWorld(x,z);
     const tryX=playerPos.x+move.x;
     if(canStep(tryX,playerPos.z))playerPos.x=tryX;
     const tryZ=playerPos.z+move.z;
