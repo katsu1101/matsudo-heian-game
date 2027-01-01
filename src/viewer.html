@@ -242,7 +242,7 @@ function terrainHeightAtWorld(x,z){
 function startWalk(){
   walking=true; controls.enabled=false;
   const p=coordToWorld(DATA.markers.ono.longitude,DATA.markers.ono.latitude);
-  camera.position.set(p.x,terrainHeightAtWorld(p.x,p.z)+8,p.z+60);
+  camera.position.set(p.x,terrainHeightAtWorld(p.x,p.z)+1.65,p.z+60);
   yaw=0; pitch=-0.08;
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
@@ -280,10 +280,19 @@ function updateWalk(now){
   if(keys.KeyS||keys.ArrowDown)move.sub(forward);
   if(keys.KeyD||keys.ArrowRight)move.add(right);
   if(keys.KeyA||keys.ArrowLeft)move.sub(right);
-  if(move.lengthSq()>0)camera.position.addScaledVector(move.normalize(),speed*dt);
+  if(move.lengthSq()>0){
+    move.normalize().multiplyScalar(speed*dt);
+    // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
+    const stepLimit=0.6*verticalScale;
+    const groundY=terrainHeightAtWorld(camera.position.x,camera.position.z);
+    const tryX=camera.position.x+move.x;
+    if(Math.abs(terrainHeightAtWorld(tryX,camera.position.z)-groundY)<=stepLimit)camera.position.x=tryX;
+    const tryZ=camera.position.z+move.z;
+    if(Math.abs(terrainHeightAtWorld(camera.position.x,tryZ)-groundY)<=stepLimit)camera.position.z=tryZ;
+  }
   camera.position.x=Math.max(originX,Math.min(originX+width,camera.position.x));
   camera.position.z=Math.max(originZ,Math.min(originZ+depth,camera.position.z));
-  camera.position.y=terrainHeightAtWorld(camera.position.x,camera.position.z)+8;
+  camera.position.y=terrainHeightAtWorld(camera.position.x,camera.position.z)+1.65;
   camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch; camera.rotation.z=0;
 }
 
