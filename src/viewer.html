@@ -137,6 +137,7 @@ const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
+const routeSet=new Set((DATA.route?.cells||[]).map(([r,c])=>r*cols+c));
 const voxelColors=[];
 function rebuildVoxels(){
   let index=0;
@@ -147,7 +148,7 @@ function rebuildVoxels(){
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
-      const col=colorForHeight(heights[r][c]);
+      const col=routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):colorForHeight(heights[r][c]);
       // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
       const hHere=heights[r][c];
       // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
@@ -338,10 +339,16 @@ function updateWalk(now){
     // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
     const stepLimit=1.2*verticalScale;
     const groundY=terrainHeightAtWorld(playerPos.x,playerPos.z);
+    const onRoad=(x,z)=>{
+      const c=Math.max(0,Math.min(cols-1,Math.floor((x-originX)/cell)));
+      const r=Math.max(0,Math.min(rows-1,rows-1-Math.floor((z-originZ)/cell)));
+      return routeSet.has(r*cols+c);
+    };
+    const canStep=(x,z)=>onRoad(x,z)||Math.abs(terrainHeightAtWorld(x,z)-groundY)<=stepLimit;
     const tryX=playerPos.x+move.x;
-    if(Math.abs(terrainHeightAtWorld(tryX,playerPos.z)-groundY)<=stepLimit)playerPos.x=tryX;
+    if(canStep(tryX,playerPos.z))playerPos.x=tryX;
     const tryZ=playerPos.z+move.z;
-    if(Math.abs(terrainHeightAtWorld(playerPos.x,tryZ)-groundY)<=stepLimit)playerPos.z=tryZ;
+    if(canStep(playerPos.x,tryZ))playerPos.z=tryZ;
   }
   playerPos.x=Math.max(originX,Math.min(originX+width,playerPos.x));
   playerPos.z=Math.max(originZ,Math.min(originZ+depth,playerPos.z));
