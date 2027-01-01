@@ -1,9 +1,9 @@
-"""4か所（小野遺跡・戸定邸・北東の角・南の辺）を最短ルートの道でつなぐ。
+"""4か所（小野遺跡・戸定邸・北の辺・南の辺）を最短ルートの道でつなぐ。
 
 条件: 隣のセルとの高さの差が0.6m以内（歩行の段差条件1.2mの半分）。斜めにはつながない。
 地形は平安風推定地形（data/terrain_heian.json）。
-南の辺の地点は、他の3か所への距離の合計が最小になる場所を選ぶ。
-本道は小野遺跡〜北東の角と小野遺跡〜南の辺。戸定邸へは本道の途中から最短で分かれる。
+南の辺の地点は既存の道に合わせて固定する。
+本道は小野遺跡〜北の辺と小野遺跡〜南の辺。戸定邸へは本道の途中から最短で分かれる。
 結果を data/route.json に保存する。
 """
 import heapq
@@ -49,17 +49,12 @@ def dijkstra(start):
 points = {
     'ono': cell(markers['ono']),
     'tojo': cell(markers['tojo']),
-    'northeast': (rows - 1, cols - 1),
+    'north': (rows - 1, 458),  # 小野遺跡から少し東、茜津駅（柏市藤心）方向へ抜ける北の辺
 }
 searches = {name: dijkstra(p) for name, p in points.items()}
 
-# 南の辺で、他の3か所への距離の合計が最小の地点
-best = None
-for c in range(cols):
-    vals = [searches[name][0].get((0, c)) for name in points]
-    if all(v is not None for v in vals) and (best is None or sum(vals) < best[0]):
-        best = (sum(vals), c)
-points['south'] = (0, best[1])
+# 南の辺の地点は、集落の小道など既存の配置に合わせて固定する
+points['south'] = (0, 372)
 searches['south'] = dijkstra(points['south'])
 
 def path_between(a, bname):
@@ -71,8 +66,8 @@ def path_between(a, bname):
 
 cells = set()
 segments = []
-# 本道: 小野遺跡〜北東の角、小野遺跡〜南の辺
-for a, bname in [('ono', 'northeast'), ('ono', 'south')]:
+# 本道: 小野遺跡〜北の辺、小野遺跡〜南の辺
+for a, bname in [('ono', 'north'), ('ono', 'south')]:
     cells.update(path_between(a, bname))
     segments.append({'from': a, 'to': bname,
                      'length_m_approx': round(searches[a][0][points[bname]] * 5)})
@@ -89,7 +84,7 @@ segments.append({'from': 'road', 'to': 'tojo',
                  'branch_cell': list(branch_cell)})
 
 out = {
-    'name': '小野遺跡・戸定邸・北東の角・南の辺をつなぐ道（試作）',
+    'name': '小野遺跡・戸定邸・北の辺・南の辺をつなぐ道（試作）',
     'step_limit_m': LIMIT,
     'terrain': 'terrain_heian.json',
     'points': {name: list(p) for name, p in points.items()},
