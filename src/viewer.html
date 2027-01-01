@@ -31,6 +31,12 @@ button:hover{background:#49634f}
 #help{position:absolute;right:16px;bottom:16px;background:#17221cdd;border:1px solid #657568;border-radius:9px;padding:10px 13px;font-size:12px;line-height:1.6;color:#dce4d9}
 #status{font-size:11px;color:#b9c8b8;margin-top:10px}
 #error{display:none;color:#ffd0c8;background:#542d2a;padding:8px;border-radius:6px;margin-top:8px;font-size:12px}
+#touchUI{position:absolute;inset:0;display:none;pointer-events:none;z-index:5}
+#stick{position:absolute;left:22px;bottom:86px;width:118px;height:118px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#stickKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:#ffffff88;transform:translate(-50%,-50%)}
+.touchBtn{position:absolute;pointer-events:auto;background:#17221ccc;color:#fff;border:1px solid #ffffff66;border-radius:999px;padding:12px 16px;font-size:15px}
+#touchView{right:18px;bottom:150px}
+#touchExit{right:18px;bottom:86px}
 @media(max-width:600px){#panel{top:8px;left:8px;padding:12px;width:260px}#help{right:8px;bottom:8px;max-width:190px}}
 </style>
 </head>
@@ -58,6 +64,7 @@ button:hover{background:#49634f}
   <div id="status">マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動</div>
   <div id="error"></div>
 </section>
+<div id="touchUI"><div id="stick"><div id="stickKnob"></div></div><button class="touchBtn" id="touchView">視点切替</button><button class="touchBtn" id="touchExit">歩くのをやめる</button></div>
 <div id="help">左ドラッグ：視点回転<br>ホイール：拡大・縮小<br>右ドラッグ：表示位置の移動</div>
 <script type="importmap">
 {
@@ -276,6 +283,7 @@ function startWalk(){
   yaw=0; pitch=-0.08;
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
+  if(matchMedia('(pointer:coarse)').matches)document.getElementById('touchUI').style.display='block';
   document.getElementById('help').textContent='WASD／左スティック：移動 / 右スティック：視点 / V・Yボタン：視点切替 / Esc：終了';
   document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
   renderer.domElement.requestPointerLock?.();
@@ -285,6 +293,7 @@ function stopWalk(){
   document.exitPointerLock?.();
   walkButton.textContent='歩く（マイクラ風）';
   document.getElementById('panel').style.display='';
+  document.getElementById('touchUI').style.display='none';
   document.getElementById('help').innerHTML='左ドラッグ：視点回転<br>ホイール：拡大・縮小<br>右ドラッグ：表示位置の移動';
   document.getElementById('status').textContent='マウスドラッグ：回転 / ホイール：ズーム / 右ドラッグ：移動';
   resetView();
@@ -334,6 +343,7 @@ function updateWalk(now){
   if(keys.KeyD||keys.ArrowRight)move.add(right);
   if(keys.KeyA||keys.ArrowLeft)move.sub(right);
   if(pad&&(pad.lx||pad.ly)){move.addScaledVector(forward,-pad.ly);move.addScaledVector(right,pad.lx);}
+  if(touchMove.x||touchMove.y){move.addScaledVector(forward,-touchMove.y);move.addScaledVector(right,touchMove.x);}
   if(move.lengthSq()>0){
     move.normalize().multiplyScalar(speed*dt);
     // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
@@ -367,6 +377,45 @@ function updateWalk(now){
     camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch; camera.rotation.z=0;
   }
 }
+
+
+// スマホ用: 左スティックで移動、画面右側ドラッグで視点
+const touchMove={x:0,y:0};
+let stickId=null, lookId=null, lookLast=null;
+const stick=document.getElementById('stick'), knob=document.getElementById('stickKnob');
+stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier;},{passive:false});
+window.addEventListener('touchmove',e=>{
+  if(!walking)return;
+  for(const t of e.changedTouches){
+    if(t.identifier===stickId){
+      const r=stick.getBoundingClientRect();
+      let dx=(t.clientX-(r.left+r.width/2))/(r.width/2);
+      let dy=(t.clientY-(r.top+r.height/2))/(r.height/2);
+      const len=Math.hypot(dx,dy); if(len>1){dx/=len;dy/=len;}
+      touchMove.x=dx; touchMove.y=dy;
+      knob.style.transform=`translate(calc(-50% + ${dx*34}px),calc(-50% + ${dy*34}px))`;
+    }else if(t.identifier===lookId&&lookLast){
+      yaw-=(t.clientX-lookLast.x)*0.005;
+      pitch-=(t.clientY-lookLast.y)*0.005;
+      pitch=Math.max(-1.4,Math.min(1.4,pitch));
+      lookLast={x:t.clientX,y:t.clientY};
+    }
+  }
+},{passive:true});
+window.addEventListener('touchend',e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier===stickId){stickId=null;touchMove.x=0;touchMove.y=0;knob.style.transform='translate(-50%,-50%)';}
+    if(t.identifier===lookId){lookId=null;lookLast=null;}
+  }
+});
+renderer.domElement.addEventListener('touchstart',e=>{
+  if(!walking)return;
+  for(const t of e.changedTouches){
+    if(t.clientX>innerWidth*0.4&&lookId===null){lookId=t.identifier;lookLast={x:t.clientX,y:t.clientY};}
+  }
+},{passive:true});
+document.getElementById('touchView').addEventListener('click',()=>{thirdPerson=!thirdPerson;avatar.visible=thirdPerson;});
+document.getElementById('touchExit').addEventListener('click',stopWalk);
 
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 function animate(now){requestAnimationFrame(animate);updateWalk(now||performance.now());if(!walking)controls.update();renderer.render(scene,camera);}
