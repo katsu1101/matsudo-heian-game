@@ -124,9 +124,19 @@ function colorForHeight(h){
 // True voxel terrain: one 5m x 5m column per grid cell.
 const voxelGeometry=new THREE.BoxGeometry(cell,1,cell);
 const voxelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+// 平面（上面）はそのまま、急な段差の壁（側面）だけ濃くする
+voxelMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>','#include <common>\nattribute float aSteep;\nvarying float vSteep;\nvarying vec3 vObjNormal;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvSteep=aSteep;\nvObjNormal=normal;');
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>','#include <common>\nvarying float vSteep;\nvarying vec3 vObjNormal;')
+    .replace('#include <color_fragment>','#include <color_fragment>\nif(vSteep>0.5&&abs(vObjNormal.y)<0.5)diffuseColor.rgb*=0.45;');
+};
 const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
+const steepArray=new Float32Array(rows*cols);
 const voxelColors=[];
 function rebuildVoxels(){
   let index=0;
@@ -144,11 +154,12 @@ function rebuildVoxels(){
         const rr=r+dr,cc=c+dc;
         return rr>=0&&rr<rows&&cc>=0&&cc<cols&&Math.abs(heights[rr][cc]-hHere)>1.2;
       });
-      if(steep)col.multiplyScalar(0.5);
+      steepArray[index]=steep?1:0;
       voxelMesh.setColorAt(index,col);
       index++;
     }
   }
+  voxelGeometry.setAttribute('aSteep',new THREE.InstancedBufferAttribute(steepArray,1));
   voxelMesh.instanceMatrix.needsUpdate=true;
   if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
 }
