@@ -291,7 +291,7 @@ function applyKenneyTrees(){
 // 草（水辺は高く、高地は低く）
 const grassMesh=new THREE.InstancedMesh(
   new THREE.ConeGeometry(0.95,1,5),
-  new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),220000);
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),400000);
 grassMesh.frustumCulled=false;
 terrainGroup.add(grassMesh);
 function rebuildGrass(){
