@@ -261,7 +261,7 @@ function rebuildVoxels(){
   if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
   rebuildTrees();
   rebuildHouses();
-  if(typeof rebuildMeshTerrain==='function')rebuildMeshTerrain();
+  if(window.__meshReady)rebuildMeshTerrain();
 }
 rebuildVoxels();
 const meshTerrain=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));
@@ -288,7 +288,7 @@ function rebuildMeshTerrain(){
   meshTerrain.geometry.setIndex(indices);
   meshTerrain.geometry.computeVertexNormals();
 }
-rebuildMeshTerrain();
+rebuildMeshTerrain();window.__meshReady=true;
 document.getElementById('meshMode').addEventListener('change',e=>{
   meshTerrain.visible=e.target.checked;
   voxelMesh.visible=!e.target.checked;
