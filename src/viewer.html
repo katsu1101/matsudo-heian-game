@@ -138,6 +138,13 @@ function rebuildVoxels(){
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
       const col=colorForHeight(heights[r][c]);
+      // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
+      const hHere=heights[r][c];
+      const steep=[[1,0],[-1,0],[0,1],[0,-1]].some(([dr,dc])=>{
+        const rr=r+dr,cc=c+dc;
+        return rr>=0&&rr<rows&&cc>=0&&cc<cols&&Math.abs(heights[rr][cc]-hHere)>1.2;
+      });
+      if(steep)col.multiplyScalar(0.5);
       voxelMesh.setColorAt(index,col);
       index++;
     }
