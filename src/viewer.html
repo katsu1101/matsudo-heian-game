@@ -100,6 +100,21 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(9000,24,12),new THREE.ShaderMa
   fragmentShader:'uniform vec3 top;uniform vec3 bottom;varying vec3 vP;void main(){float t=clamp(normalize(vP).y*1.6+0.25,0.0,1.0);gl_FragColor=vec4(mix(bottom,top,t),1.0);}'
 }));
 scene.add(sky);
+// 遠くの富士山（松戸から西南西、約115km先。大きさは見える角度に合わせた概算）
+{
+  const profile=[[1500,0],[1150,45],[820,105],[520,170],[300,225],[150,270],[55,300],[0,312]]
+    .map(([r,y])=>new THREE.Vector2(r,y));
+  const fuji=new THREE.Mesh(new THREE.LatheGeometry(profile,48),
+    new THREE.MeshBasicMaterial({color:0x8fa8c4,fog:false}));
+  const snowProfile=[[310,222],[215,252],[120,282],[55,300],[0,313]]
+    .map(([r,y])=>new THREE.Vector2(r,y));
+  const snow=new THREE.Mesh(new THREE.LatheGeometry(snowProfile,48),
+    new THREE.MeshBasicMaterial({color:0xf4f8fc,fog:false}));
+  const dist=7800,bearing=246*Math.PI/180; // 西南西
+  const fx=Math.sin(bearing)*dist,fz=-Math.cos(bearing)*dist;
+  fuji.position.set(fx,-15,fz);snow.position.set(fx,-15,fz);
+  scene.add(fuji,snow);
+}
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 10000);
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
