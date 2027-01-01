@@ -255,7 +255,7 @@ function startWalk(){
   yaw=0; pitch=-0.08;
   walkButton.textContent='歩くのをやめる';
   document.getElementById('panel').style.display='none';
-  document.getElementById('help').textContent='WASD：移動 / Shift：走る / V：視点切替 / Esc：終了';
+  document.getElementById('help').textContent='WASD／左スティック：移動 / 右スティック：視点 / V・Yボタン：視点切替 / Esc：終了';
   document.getElementById('status').textContent='WASD：移動 / マウス：視点 / Shift：走る / Esc：終了（画面クリックでマウス固定）';
   renderer.domElement.requestPointerLock?.();
 }
@@ -281,11 +281,30 @@ window.addEventListener('keydown',e=>{keys[e.code]=true;
 });
 window.addEventListener('wheel',e=>{if(walking&&thirdPerson)cameraDistance=Math.max(14,Math.min(90,cameraDistance+e.deltaY*0.03));},{passive:true});
 window.addEventListener('keyup',e=>keys[e.code]=false);
+
+// ゲームコントローラー: 左スティック移動、右スティック視点、Yで視点切替、RT/Bで走る
+let padButtonsPrev=[];
+function pollGamepad(dt){
+  const pads=navigator.getGamepads?navigator.getGamepads():[];
+  const pad=[...pads].find(p=>p&&p.connected);
+  if(!pad)return null;
+  const dead=v=>Math.abs(v)<0.18?0:v;
+  const lx=dead(pad.axes[0]||0), ly=dead(pad.axes[1]||0);
+  const rx=dead(pad.axes[2]||0), ry=dead(pad.axes[3]||0);
+  yaw-=rx*2.4*dt; pitch-=ry*1.8*dt;
+  pitch=Math.max(-1.4,Math.min(1.4,pitch));
+  const pressed=i=>!!(pad.buttons[i]&&pad.buttons[i].pressed);
+  if(pressed(3)&&!padButtonsPrev[3]){thirdPerson=!thirdPerson;avatar.visible=thirdPerson;}
+  padButtonsPrev=pad.buttons.map(b=>b.pressed);
+  return {lx,ly,run:pressed(7)||pressed(1)};
+}
+
 let lastTime=performance.now();
 function updateWalk(now){
   const dt=Math.min(0.05,(now-lastTime)/1000); lastTime=now;
   if(!walking)return;
-  const speed=(keys.ShiftLeft||keys.ShiftRight)?160:55;
+  const pad=pollGamepad(dt);
+  const speed=(keys.ShiftLeft||keys.ShiftRight||(pad&&pad.run))?160:55;
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const move=new THREE.Vector3();
@@ -293,6 +312,7 @@ function updateWalk(now){
   if(keys.KeyS||keys.ArrowDown)move.sub(forward);
   if(keys.KeyD||keys.ArrowRight)move.add(right);
   if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+  if(pad&&(pad.lx||pad.ly)){move.addScaledVector(forward,-pad.ly);move.addScaledVector(right,pad.lx);}
   if(move.lengthSq()>0){
     move.normalize().multiplyScalar(speed*dt);
     // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
