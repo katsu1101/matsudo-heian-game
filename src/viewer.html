@@ -116,7 +116,7 @@ sun.shadow.mapSize.set(4096,4096);
 sun.shadow.camera.left=-1900;sun.shadow.camera.right=1900;
 sun.shadow.camera.top=1900;sun.shadow.camera.bottom=-1900;
 sun.shadow.camera.near=100;sun.shadow.camera.far=3500;
-sun.shadow.bias=-0.0005;sun.shadow.normalBias=1.5;
+sun.shadow.bias=-0.0005;
 scene.add(sun);
 
 const world = new THREE.Group();
@@ -167,7 +167,6 @@ function makeGroundTexture(){
   const tex=new THREE.CanvasTexture(cv);
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=8;
   return tex;
 }
 const groundTexture=makeGroundTexture();
@@ -300,8 +299,7 @@ function makeWallTexture(){
   g.fillRect(0,0,256,14);g.fillRect(0,242,256,14);
   g.fillStyle='#4a3220';g.fillRect(88,120,80,136);
   g.fillStyle='#5d4028';for(let x=96;x<168;x+=14)g.fillRect(x,120,4,136);
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=8;return tex;
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
 function makeRoofTexture(){
   const cv=document.createElement('canvas');cv.width=cv.height=256;
@@ -314,7 +312,6 @@ function makeRoofTexture(){
   }
   for(let y=32;y<256;y+=42){g.fillStyle='rgba(70,50,20,.45)';g.fillRect(0,y,256,5);}
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=8;
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
 }
 // 集落の家（試作）: 土壁と茅葺き屋根
@@ -368,7 +365,6 @@ function makePaddyTexture(){
   }
   const tex=new THREE.CanvasTexture(cv);
   tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=8;
   return tex;
 }
 const paddyCells=DATA.paddy?.cells||[];
@@ -404,7 +400,6 @@ function makeFieldTexture(){
   }
   const tex=new THREE.CanvasTexture(cv);
   tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=8;
   return tex;
 }
 const fieldCells=DATA.field?.cells||[];
