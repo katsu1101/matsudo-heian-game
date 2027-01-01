@@ -124,9 +124,19 @@ function colorForHeight(h){
 // True voxel terrain: one 5m x 5m column per grid cell.
 const voxelGeometry=new THREE.BoxGeometry(cell,1,cell);
 const voxelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+// 平面（上面）はそのまま、急な段差の壁（側面）だけ濃くする
+voxelMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>','#include <common>\nattribute vec4 aSteep;\nvarying vec4 vSteep;\nvarying vec3 vObjNormal;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvSteep=aSteep;\nvObjNormal=normal;');
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>','#include <common>\nvarying vec4 vSteep;\nvarying vec3 vObjNormal;')
+    .replace('#include <color_fragment>','#include <color_fragment>\nfloat steepFace=0.0;\nif(vObjNormal.x>0.5)steepFace=vSteep.x;\nelse if(vObjNormal.x<-0.5)steepFace=vSteep.y;\nelse if(vObjNormal.z>0.5)steepFace=vSteep.z;\nelse if(vObjNormal.z<-0.5)steepFace=vSteep.w;\nif(steepFace>0.5)diffuseColor.rgb*=0.28;');
+};
 const voxelMesh=new THREE.InstancedMesh(voxelGeometry,voxelMaterial,rows*cols);
 voxelMesh.castShadow=true; voxelMesh.receiveShadow=true;
 const dummy=new THREE.Object3D();
+const steepArray=new Float32Array(rows*cols*4);
 const voxelColors=[];
 function rebuildVoxels(){
   let index=0;
@@ -138,10 +148,20 @@ function rebuildVoxels(){
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
       const col=colorForHeight(heights[r][c]);
+      // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
+      const hHere=heights[r][c];
+      // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
+      // 順序: +x(東), -x(西), +z(南), -z(北)
+      const drop=(rr,cc)=>(rr>=0&&rr<rows&&cc>=0&&cc<cols&&hHere-heights[rr][cc]>1.2)?1:0;
+      steepArray[index*4]=drop(r,c+1);
+      steepArray[index*4+1]=drop(r,c-1);
+      steepArray[index*4+2]=drop(r-1,c);
+      steepArray[index*4+3]=drop(r+1,c);
       voxelMesh.setColorAt(index,col);
       index++;
     }
   }
+  voxelGeometry.setAttribute('aSteep',new THREE.InstancedBufferAttribute(steepArray,4));
   voxelMesh.instanceMatrix.needsUpdate=true;
   if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
 }
