@@ -242,7 +242,7 @@ function rebuildVoxels(){
       dummy.scale.set(1,h,1);
       dummy.updateMatrix();
       voxelMesh.setMatrixAt(index,dummy.matrix);
-      const col=streamMap.has(r*cols+c)?new THREE.Color('#4aa3d8'):(routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):(houseSet.has(r*cols+c)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c)));
+      const col=streamMap.has(r*cols+c)?new THREE.Color('#4aa3d8'):(routeSet.has(r*cols+c)?new THREE.Color('#8a8a8a'):(houseSet.has(r*cols+c)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c))));
       // 昇り降りできない段差（1.2m超）の壁は色を濃くして分かるようにする
       const hHere=effectiveHeight(r,c);
       // 側面ごとに、隣が1.2m超低ければその面だけ壁として濃くする
