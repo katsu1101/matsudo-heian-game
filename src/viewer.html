@@ -269,8 +269,8 @@ function applyKenneyTrees(){
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse(obj=>{
         if(!obj.isMesh)return;
-        const inst=new THREE.InstancedMesh(obj.geometry,obj.material,12000);
-        inst.castShadow=true;inst.receiveShadow=true;
+        const inst=new THREE.InstancedMesh(obj.geometry,obj.material,40000);
+        inst.castShadow=true;inst.receiveShadow=true;inst.frustumCulled=false;
         terrainGroup.add(inst);
         kenneyTreeMeshes.push({mesh:inst,variant,offset:obj.matrixWorld.clone()});
       });
