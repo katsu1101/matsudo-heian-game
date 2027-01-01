@@ -45,10 +45,11 @@ button:hover{background:#49634f}
 <section id="panel">
   <h1>松戸・3D地形ビューア</h1>
   <div class="sub">小野遺跡〜戸定邸周辺 / 5mボクセル<br>国土地理院 数値標高モデル5mメッシュ（DEM5A）<br>現代の地形です（道路・線路・堤防の盛土を含みます）</div>
-  <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="2"><span id="verticalValue">2.0倍</span></div>
+  <div class="row"><label for="vertical">高さの強調</label><input id="vertical" type="range" min="1" max="8" step=".25" value="1"><span id="verticalValue">1.00倍</span></div>
   <div class="row"><label><input id="showMarkers" type="checkbox" checked> 目印を表示</label></div>
   <div class="row"><label><input id="heianTerrain" type="checkbox" checked> 平安風推定（盛土を除去・試作）</label></div>
   <div class="row"><label><input id="showGrid" type="checkbox"> 5mボクセルを表示</label><span id="size"></span></div>
+  <div class="row"><label><input id="meshMode" type="checkbox" checked> 三角メッシュで表示（実験）</label></div>
   <div class="actions">
     <button id="reset">視点をリセット</button>
     <button id="top">真上から見る</button>
@@ -260,9 +261,39 @@ function rebuildVoxels(){
   if(voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate=true;
   rebuildTrees();
   rebuildHouses();
+  if(window.__meshReady)rebuildMeshTerrain();
 }
 rebuildVoxels();
-terrainGroup.add(voxelMesh,trunkMesh,foliageMesh,houseWallMesh,houseRoofMesh);
+const meshTerrain=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
+meshTerrain.castShadow=true;meshTerrain.receiveShadow=true;meshTerrain.visible=true;voxelMesh.visible=false;
+function rebuildMeshTerrain(){
+  const positions=new Float32Array(rows*cols*3),colors=new Float32Array(rows*cols*3);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const i=r*cols+c;
+    positions[i*3]=originX+c*cell+cell/2;
+    positions[i*3+1]=effectiveHeight(r,c)*verticalScale;
+    positions[i*3+2]=zForRow(r)+cell/2;
+    const col=streamSet.has(i)?new THREE.Color('#4aa3d8'):(routeSet.has(i)?new THREE.Color('#8a8a8a'):(houseSet.has(i)?new THREE.Color('#cbb98d'):colorForHeight(effectiveHeight(r,c))));
+    colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;
+  }
+  const indices=[];
+  for(let r=0;r<rows-1;r++)for(let c=0;c<cols-1;c++){
+    const a=r*cols+c,b=a+1,d=a+cols,e=d+1;
+    indices.push(a,d,b,b,d,e);
+  }
+  meshTerrain.geometry.dispose();
+  meshTerrain.geometry=new THREE.BufferGeometry();
+  meshTerrain.geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  meshTerrain.geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  meshTerrain.geometry.setIndex(indices);
+  meshTerrain.geometry.computeVertexNormals();
+}
+rebuildMeshTerrain();window.__meshReady=true;
+document.getElementById('meshMode').addEventListener('change',e=>{
+  meshTerrain.visible=e.target.checked;
+  voxelMesh.visible=!e.target.checked;
+});
+terrainGroup.add(voxelMesh,meshTerrain,trunkMesh,foliageMesh,houseWallMesh,houseRoofMesh);
 
 // Fine voxel-like cell boundaries, optional.
 const gridMaterial=new THREE.LineBasicMaterial({color:0x344235,transparent:true,opacity:.22});
@@ -468,6 +499,7 @@ function updateWalk(now){
     const horizontal=cameraDistance*Math.cos(elevation);
     const vertical=cameraDistance*Math.sin(elevation);
     camera.position.set(playerPos.x+back.x*horizontal,playerPos.y+1.65+vertical,playerPos.z+back.z*horizontal);
+    camera.position.y=Math.max(camera.position.y,terrainHeightAtWorld(camera.position.x,camera.position.z)+1.2);
     camera.lookAt(playerPos.x,playerPos.y+1.65,playerPos.z);
   }else{
     camera.position.set(playerPos.x,playerPos.y+1.65,playerPos.z);
