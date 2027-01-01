@@ -112,8 +112,13 @@ scene.add(sky);
     new THREE.MeshBasicMaterial({color:0xf4f8fc,fog:false}));
   const dist=7800,bearing=246*Math.PI/180; // 西南西
   const fx=Math.sin(bearing)*dist,fz=-Math.cos(bearing)*dist;
-  fuji.position.set(fx,-15,fz);snow.position.set(fx,-15,fz);
+  fuji.position.set(fx,-95,fz);snow.position.set(fx,-95,fz);
   scene.add(fuji,snow);
+  // 地平線まで続く遠景の地面（富士山が浮いて見えないように）
+  const horizon=new THREE.Mesh(new THREE.CircleGeometry(8900,48),
+    new THREE.MeshBasicMaterial({color:0x8ea184,fog:false}));
+  horizon.rotation.x=-Math.PI/2;horizon.position.y=-1.5;
+  scene.add(horizon);
 }
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 10000);
 const renderer = new THREE.WebGLRenderer({antialias:true});
