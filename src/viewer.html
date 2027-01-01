@@ -264,7 +264,7 @@ function rebuildVoxels(){
   if(window.__meshReady)rebuildMeshTerrain();
 }
 rebuildVoxels();
-const meshTerrain=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));
+const meshTerrain=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
 meshTerrain.castShadow=true;meshTerrain.receiveShadow=true;meshTerrain.visible=false;
 function rebuildMeshTerrain(){
   const positions=new Float32Array(rows*cols*3),colors=new Float32Array(rows*cols*3);
