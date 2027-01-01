@@ -149,6 +149,7 @@ const dummy=new THREE.Object3D();
 const steepArray=new Float32Array(rows*cols*4);
 const streamSet=new Set((DATA.stream?.cells||[]).map(([r,c])=>r*cols+c));
 const paddySet=new Set((DATA.paddy?.cells||[]).map(([r,c])=>r*cols+c));
+const fieldSet=new Set((DATA.field?.cells||[]).map(([r,c])=>r*cols+c));
 const routeSet=new Set([...(DATA.route?.cells||[]),...(DATA.houses?.paths||[])].map(([r,c])=>r*cols+c));
 const houseSet=new Set();
 const plotCenter=new Map();
@@ -178,7 +179,7 @@ function hashCell(r,c){let x=(r*374761393+c*668265263)^0x5bf03635;x=(x^(x>>13))*
 function rebuildTrees(){
   let n=0;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c)||paddySet.has(r*cols+c))continue;
+    if(routeSet.has(r*cols+c)||houseSet.has(r*cols+c)||paddySet.has(r*cols+c)||fieldSet.has(r*cols+c))continue;
     const hgt=heights[r][c];
     const density=hgt>=25?0.32:(hgt>=15?0.04:(hgt>5?0.01:0));
     if(density===0||hashCell(r,c)>density)continue;
@@ -268,6 +269,41 @@ function rebuildPaddy(){
   dummy.rotation.set(0,0,0);
 }
 
+// 畑のテクスチャ（土・畝・作物の列）
+function makeFieldTexture(){
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  const g=cv.getContext('2d');
+  g.fillStyle='#8a6238';g.fillRect(0,0,128,128);
+  for(let x=0;x<128;x+=16){
+    g.fillStyle='#6f4c28';g.fillRect(x,0,7,128);
+    g.fillStyle='#a67c48';g.fillRect(x+7,0,3,128);
+  }
+  g.fillStyle='#5da244';
+  for(let y=12;y<128;y+=20)for(let x=11;x<128;x+=16){
+    g.beginPath();g.arc(x,y,4,0,7);g.fill();
+  }
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+const fieldCells=DATA.field?.cells||[];
+const fieldMesh=new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(cell,cell),
+  new THREE.MeshStandardMaterial({map:makeFieldTexture(),roughness:1}),
+  Math.max(1,fieldCells.length));
+fieldMesh.receiveShadow=true;
+function rebuildField(){
+  fieldCells.forEach(([r,c],i)=>{
+    dummy.rotation.set(-Math.PI/2,0,0);
+    dummy.position.set(originX+c*cell+cell/2,effectiveHeight(r,c)*verticalScale+0.08,zForRow(r)+cell/2);
+    dummy.scale.set(1,1,1);dummy.updateMatrix();
+    fieldMesh.setMatrixAt(i,dummy.matrix);
+  });
+  fieldMesh.count=fieldCells.length;
+  fieldMesh.instanceMatrix.needsUpdate=true;
+  dummy.rotation.set(0,0,0);
+}
+
 function rebuildVoxels(){
   let index=0;
   for(let r=0;r<rows;r++){
@@ -298,6 +334,7 @@ function rebuildVoxels(){
   rebuildTrees();
   rebuildHouses();
   rebuildPaddy();
+  rebuildField();
   if(window.__meshReady)rebuildMeshTerrain();
 }
 rebuildVoxels();
@@ -330,7 +367,7 @@ document.getElementById('meshMode').addEventListener('change',e=>{
   meshTerrain.visible=e.target.checked;
   voxelMesh.visible=!e.target.checked;
 });
-terrainGroup.add(voxelMesh,meshTerrain,trunkMesh,foliageMesh,houseWallMesh,houseRoofMesh,paddyMesh);
+terrainGroup.add(voxelMesh,meshTerrain,trunkMesh,foliageMesh,houseWallMesh,houseRoofMesh,paddyMesh,fieldMesh);
 
 // Fine voxel-like cell boundaries, optional.
 const gridMaterial=new THREE.LineBasicMaterial({color:0x344235,transparent:true,opacity:.22});
