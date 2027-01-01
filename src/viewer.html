@@ -89,8 +89,16 @@ const host = document.getElementById('scene');
 document.getElementById('size').textContent = `${cols} × ${rows}セル`;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9eafaa);
-scene.fog = new THREE.Fog(0x9eafaa, 3400, 8400);
+scene.background = new THREE.Color(0xbfd9e8);
+scene.fog = new THREE.Fog(0xcfe0e8, 2600, 7600);
+// 空のグラデーション
+const sky=new THREE.Mesh(new THREE.SphereGeometry(9000,24,12),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{top:{value:new THREE.Color(0x6fa8d8)},bottom:{value:new THREE.Color(0xe8f0e8)}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 bottom;varying vec3 vP;void main(){float t=clamp(normalize(vP).y*1.6+0.25,0.0,1.0);gl_FragColor=vec4(mix(bottom,top,t),1.0);}'
+}));
+scene.add(sky);
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 10000);
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -100,8 +108,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 host.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe7f0eb,0x59604b,1.35));
-const sun = new THREE.DirectionalLight(0xfff1d5,1.65);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x6a7a55,1.15));
+const sun = new THREE.DirectionalLight(0xffe8c0,2.1);
 sun.position.set(-500,900,600); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 scene.add(sun);
