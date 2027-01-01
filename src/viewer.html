@@ -283,7 +283,7 @@ function updateWalk(now){
   if(move.lengthSq()>0){
     move.normalize().multiplyScalar(speed*dt);
     // 段差が大きすぎる場所は昇り降りできない（軸ごとに判定して壁沿いに滑る）
-    const stepLimit=0.6*verticalScale;
+    const stepLimit=1.2*verticalScale;
     const groundY=terrainHeightAtWorld(camera.position.x,camera.position.z);
     const tryX=camera.position.x+move.x;
     if(Math.abs(terrainHeightAtWorld(tryX,camera.position.z)-groundY)<=stepLimit)camera.position.x=tryX;
