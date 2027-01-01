@@ -1,13 +1,13 @@
 {
   "name": "小野遺跡そばの集落（試作）",
-  "note": "地形からの推測によるゲーム設定で、実際に家があった証拠ではありません",
+  "note": "地形からの推測によるゲーム設定で、実際に家があった証拠ではありません。敷地と家はセル単位（1セル=5m）",
   "houses": [
-    {"cell": [312, 372], "rotation": 0.2},
-    {"cell": [315, 373], "rotation": -0.3},
-    {"cell": [310, 376], "rotation": 1.4},
-    {"cell": [314, 378], "rotation": 1.7},
-    {"cell": [317, 375], "rotation": 0.1},
-    {"cell": [309, 373], "rotation": -0.2},
-    {"cell": [316, 379], "rotation": 1.5}
+    {"cell": [312, 370], "plot": 5, "house": 3, "rotation": 0.1},
+    {"cell": [315, 376], "plot": 3, "house": 2, "rotation": -0.2},
+    {"cell": [309, 376], "plot": 3, "house": 2, "rotation": 1.5},
+    {"cell": [317, 371], "plot": 3, "house": 2, "rotation": 0.2},
+    {"cell": [310, 381], "plot": 5, "house": 3, "rotation": 1.6},
+    {"cell": [318, 379], "plot": 3, "house": 2, "rotation": -0.1},
+    {"cell": [306, 371], "plot": 3, "house": 2, "rotation": 0.3}
   ]
 }
